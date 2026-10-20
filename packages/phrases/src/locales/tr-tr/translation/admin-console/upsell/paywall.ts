@@ -43,6 +43,8 @@ const paywall = {
     '{{count, number}} <planName/> rol başına izin sınırına ulaşıldı. İlave roller ve izinler eklemek için planı yükseltin. Yardım için ihtiyacınız olursa, <a>iletişime geçin</a>.',
   saml_applications_oss:
     'Ek SAML uygulaması, Logto Enterprise planı ile mevcuttur. Yardıma ihtiyacınız olursa, bizimle iletişime geçin.',
+  saml_applications_oss_limit_notice:
+    'Açık kaynak örneğiniz en fazla {{limit}} SAML uygulamasını destekler. Daha fazla uygulama eklemek için <selfHostedPlans>kendi sunucunuzda barındırma planlarını</selfHostedPlans> keşfedin veya Logto Cloud’u kullanın.',
   logto_pricing_button_text: 'Logto Bulut Fiyatlandırması',
   saml_applications:
     'Ek SAML uygulaması, Logto Enterprise planı ile mevcuttur. Yardım için bize ulaşın.',
@@ -76,6 +78,8 @@ const paywall = {
     'Gelişmiş güvenlik özelliklerinin kilidini açmak için Pro planına yükseltin. Sorularınız varsa, <a>bizimle iletişime geçmekten</a> çekinmeyin.',
   collect_user_profile:
     'Kayıt sırasında ek kullanıcı profil bilgilerini toplamak için ücretli bir plana yükseltin. Sorularınız varsa, <a>bizimle iletişime geçmekten</a> çekinmeyin.',
+  passkey_sign_in:
+    'Passkey ile oturum açma özelliğini ve premium avantajları kullanmak için ücretli bir plana yükseltin. Sorularınız varsa çekinmeden <a>bize ulaşın</a>.',
 };
 
 export default Object.freeze(paywall);

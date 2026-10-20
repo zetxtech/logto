@@ -3,7 +3,8 @@ import {
   type ApplicationResponse,
   type SnakeCaseOidcConfig,
 } from '@logto/schemas';
-import { useState } from 'react';
+import { condArray } from '@silverhand/essentials';
+import { useCallback, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { toast } from 'react-hot-toast';
 import { Trans, useTranslation } from 'react-i18next';
@@ -15,16 +16,12 @@ import ApplicationIcon from '@/components/ApplicationIcon';
 import DetailsForm from '@/components/DetailsForm';
 import DetailsPageHeader from '@/components/DetailsPage/DetailsPageHeader';
 import Drawer from '@/components/Drawer';
-import EmptyDataPlaceholder from '@/components/EmptyDataPlaceholder';
-import OrganizationList from '@/components/OrganizationList';
 import UnsavedChangesAlertModal from '@/components/UnsavedChangesAlertModal';
 import { ApplicationDetailsTabs, logtoThirdPartyGuideLink, protectedApp } from '@/consts';
 import DeleteConfirmModal from '@/ds-components/DeleteConfirmModal';
 import TabNav, { TabNavItem } from '@/ds-components/TabNav';
 import TabWrapper from '@/ds-components/TabWrapper';
-import TextLink from '@/ds-components/TextLink';
 import useApi from '@/hooks/use-api';
-import { organizations } from '@/hooks/use-console-routes/routes/organizations';
 import useDocumentationUrl from '@/hooks/use-documentation-url';
 import useTenantPathname from '@/hooks/use-tenant-pathname';
 import { applicationTypeI18nKey } from '@/types/applications';
@@ -33,13 +30,15 @@ import { trySubmitSafe } from '@/utils/form';
 import Branding from '../components/Branding';
 import Permissions from '../components/Permissions';
 
+import ApplicationAccessControl from './ApplicationAccessControl';
 import BackchannelLogout from './BackchannelLogout';
+import ConcurrentDeviceLimit from './ConcurrentDeviceLimit';
 import EndpointsAndCredentials, { type ApplicationSecretRow } from './EndpointsAndCredentials';
 import GuideDrawer from './GuideDrawer';
-import MachineLogs from './MachineLogs';
-import MachineToMachineApplicationRoles from './MachineToMachineApplicationRoles';
+import MachineToMachineTabs from './MachineToMachineTabs';
 import RefreshTokenSettings from './RefreshTokenSettings';
 import Settings from './Settings';
+import TokenExchangeSettings from './TokenExchangeSettings';
 import styles from './index.module.scss';
 import { applicationFormDataParser, type ApplicationForm } from './utils';
 
@@ -47,7 +46,7 @@ type Props = {
   readonly data: ApplicationResponse;
   readonly secrets: ApplicationSecretRow[];
   readonly oidcConfig: SnakeCaseOidcConfig;
-  readonly onApplicationUpdated: () => void;
+  readonly onApplicationUpdated: (application?: ApplicationResponse) => void | Promise<void>;
 };
 
 function ApplicationDetailsContent({ data, secrets, oidcConfig, onApplicationUpdated }: Props) {
@@ -78,6 +77,7 @@ function ApplicationDetailsContent({ data, secrets, oidcConfig, onApplicationUpd
     ApplicationType.Traditional,
     ApplicationType.Protected,
   ].includes(data.type);
+  const hasRules = data.type !== ApplicationType.MachineToMachine;
 
   const onSubmit = handleSubmit(
     trySubmitSafe(async (formData) => {
@@ -94,9 +94,22 @@ function ApplicationDetailsContent({ data, secrets, oidcConfig, onApplicationUpd
         .json<ApplicationResponse>();
 
       reset(applicationFormDataParser.fromResponse(updatedData));
-      onApplicationUpdated();
+      await onApplicationUpdated(updatedData);
       toast.success(t('general.saved'));
     })
+  );
+
+  const onAppLevelAccessControlUpdated = useCallback(
+    async (appLevelAccessControlEnabled: boolean) => {
+      const updatedApplication = await api
+        .patch(`api/applications/${data.id}`, {
+          json: { appLevelAccessControlEnabled },
+        })
+        .json<ApplicationResponse>();
+
+      await onApplicationUpdated(updatedApplication);
+    },
+    [api, data.id, onApplicationUpdated]
   );
 
   const onDelete = async () => {
@@ -114,23 +127,26 @@ function ApplicationDetailsContent({ data, secrets, oidcConfig, onApplicationUpd
 
   const onCloseDrawer = () => {
     // The guide drawer may have updated the application data
-    onApplicationUpdated();
+    void onApplicationUpdated();
     setIsReadmeOpen(false);
   };
 
   return (
     <>
       <DetailsPageHeader
-        icon={<ApplicationIcon type={data.type} isThirdParty={data.isThirdParty} />}
-        title={data.name}
-        primaryTag={
-          data.isThirdParty
-            ? [
-                t(`${applicationTypeI18nKey.thirdParty}.title`),
-                t(`${applicationTypeI18nKey[data.type]}.title`),
-              ]
-            : t(`${applicationTypeI18nKey[data.type]}.title`)
+        icon={
+          <ApplicationIcon
+            type={data.type}
+            isThirdParty={data.isThirdParty}
+            isDeviceFlow={data.customClientMetadata.isDeviceFlow}
+          />
         }
+        title={data.name}
+        primaryTag={condArray(
+          data.isThirdParty && t(`${applicationTypeI18nKey.thirdParty}.title`),
+          t(`${applicationTypeI18nKey[data.type]}.title`),
+          data.customClientMetadata.isDeviceFlow && t('application_details.device_flow_tag')
+        )}
         identifier={{ name: 'App ID', value: data.id }}
         additionalActionButton={{
           title: 'application_details.check_guide',
@@ -208,6 +224,11 @@ function ApplicationDetailsContent({ data, secrets, oidcConfig, onApplicationUpd
             {t('application_details.branding.name')}
           </TabNavItem>
         )}
+        {hasRules && (
+          <TabNavItem href={`/applications/${data.id}/${ApplicationDetailsTabs.Rules}`}>
+            {t('application_details.access_control.name')}
+          </TabNavItem>
+        )}
       </TabNav>
       <TabWrapper
         isActive={tab === ApplicationDetailsTabs.Settings}
@@ -221,7 +242,6 @@ function ApplicationDetailsContent({ data, secrets, oidcConfig, onApplicationUpd
             onSubmit={onSubmit}
           >
             <Settings data={data} />
-            {/* Protected apps will reference this section in <ProtectedAppSettings /> component */}
             {data.type !== ApplicationType.Protected && (
               <EndpointsAndCredentials
                 app={data}
@@ -233,6 +253,10 @@ function ApplicationDetailsContent({ data, secrets, oidcConfig, onApplicationUpd
               <RefreshTokenSettings data={data} />
             )}
             {data.type !== ApplicationType.MachineToMachine && <BackchannelLogout />}
+            {data.type !== ApplicationType.Protected && <TokenExchangeSettings data={data} />}
+            {![ApplicationType.MachineToMachine, ApplicationType.Protected].includes(data.type) && (
+              <ConcurrentDeviceLimit />
+            )}
           </DetailsForm>
         </FormProvider>
         {tab === ApplicationDetailsTabs.Settings && (
@@ -240,44 +264,12 @@ function ApplicationDetailsContent({ data, secrets, oidcConfig, onApplicationUpd
         )}
       </TabWrapper>
       {data.type === ApplicationType.MachineToMachine && (
-        <>
-          <TabWrapper
-            isActive={tab === ApplicationDetailsTabs.Roles}
-            className={styles.tabContainer}
-          >
-            <MachineToMachineApplicationRoles application={data} />
-          </TabWrapper>
-          <TabWrapper
-            isActive={tab === ApplicationDetailsTabs.Logs}
-            className={styles.tabContainer}
-          >
-            <MachineLogs applicationId={data.id} />
-          </TabWrapper>
-          <TabWrapper
-            isActive={tab === ApplicationDetailsTabs.Organizations}
-            className={styles.tabContainer}
-          >
-            <OrganizationList
-              type="application"
-              data={data}
-              placeholder={
-                <EmptyDataPlaceholder
-                  title={
-                    <Trans
-                      i18nKey="admin_console.application_details.no_organization_placeholder"
-                      components={{ a: <TextLink to={'/' + organizations.path} /> }}
-                    />
-                  }
-                />
-              }
-            />
-          </TabWrapper>
-        </>
+        <MachineToMachineTabs application={data} activeTab={tab} />
       )}
       {data.isThirdParty && (
         <TabWrapper
-          isActive={tab === ApplicationDetailsTabs.Permissions}
           className={styles.tabContainer}
+          isActive={tab === ApplicationDetailsTabs.Permissions}
         >
           <Permissions application={data} />
         </TabWrapper>
@@ -289,6 +281,15 @@ function ApplicationDetailsContent({ data, secrets, oidcConfig, onApplicationUpd
         >
           {/* isActive is needed to support conditional render UnsavedChangesAlertModal */}
           <Branding application={data} isActive={tab === ApplicationDetailsTabs.Branding} />
+        </TabWrapper>
+      )}
+      {hasRules && (
+        <TabWrapper isActive={tab === ApplicationDetailsTabs.Rules} className={styles.tabContainer}>
+          <ApplicationAccessControl
+            application={data}
+            isActive={tab === ApplicationDetailsTabs.Rules}
+            onAppLevelAccessControlUpdated={onAppLevelAccessControlUpdated}
+          />
         </TabWrapper>
       )}
     </>

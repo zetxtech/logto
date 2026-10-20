@@ -28,12 +28,25 @@ const sign_in_experiences = {
     'O código de verificação por email não pode ser usado para login quando está ativado para MFA.',
   phone_verification_code_cannot_be_used_for_sign_in:
     'O código de verificação por SMS não pode ser usado para login quando está ativado para MFA.',
+  adaptive_mfa_requires_mfa: 'É necessário ativar o MFA antes de ativar o Adaptive MFA.',
+  adaptive_mfa_requires_non_skippable_policy:
+    'O Adaptive MFA requer uma política de confirmação de MFA que não possa ser ignorada. Use PromptOnlyAtSignInMandatory ou PromptAtSignInAndSignUpMandatory.',
+  non_adaptive_mfa_requires_skippable_policy:
+    'Quando o Adaptive MFA está desativado, a política de confirmação de MFA deve ser ignorável. Não use PromptOnlyAtSignInMandatory ou PromptAtSignInAndSignUpMandatory.',
   duplicated_sign_up_identifiers: 'Identificadores de inscrição duplicados detectados.',
   missing_sign_up_identifiers: 'O identificador de inscrição principal não pode estar vazio.',
   invalid_custom_email_blocklist_format:
     'Itens da lista de bloqueio de email personalizada inválidos: {{items, list(type:conjunction)}}. Cada item deve ser um endereço de email ou domínio de email válido, ex.: foo@example.com ou @example.com.',
   forgot_password_method_requires_connector:
     'O método de recuperação de senha requer um conector {{method}} correspondente a ser configurado.',
+  password_expiration_requires_forgot_password:
+    'A expiração da palavra-passe requer, no mínimo, um método de recuperação da palavra-passe com um conector válido.',
+  password_expiration_not_enabled:
+    'A política de expiração de palavra-passe não está ativada. Ative-a nas definições de experiência de início de sessão antes de expirar palavras-passe.',
+  password_expiration_invalid_period_days:
+    'Os dias do período de validade devem ser um número inteiro positivo quando a expiração de palavra-passe estiver ativada.',
+  username_policy_case_conflicts_exist:
+    'Não é possível mudar para nomes de utilizador sem distinção entre maiúsculas e minúsculas enquanto existirem nomes de utilizador que diferem apenas por maiúsculas. Resolva os conflitos e tente novamente.',
 };
 
 export default Object.freeze(sign_in_experiences);

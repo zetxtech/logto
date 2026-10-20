@@ -16,6 +16,13 @@ const sign_up_and_sign_in = {
     set_a_password_option: '創建密碼',
     verify_at_sign_up_option: '註冊時驗證身份',
     social_only_creation_description: '（僅對社交註冊用戶適用）',
+    collect_user_profile: '收集用戶資料',
+    add_profile_fields: '添加個人資料欄位',
+    profile_fields_hint: {
+      not_in_list: '沒有你想要的欄位？',
+      set_up: '立即設置',
+      go_to: '其他個人資料欄位。',
+    },
   },
   sign_in: {
     title: '登錄',
@@ -43,9 +50,24 @@ const sign_up_and_sign_in = {
       set_up_more: '立即設置',
       go_to: '其他社交連接器。',
     },
-    automatic_account_linking: '自動帳戶連結',
-    automatic_account_linking_label:
-      '當啟用時，如果用戶以系統中新身份登錄，但存在與之相同標識（如電郵地址）的唯一帳戶，Logto 將自動連結該帳戶與社交身份，而不要求用戶進行帳戶連結。',
+    settings_title: '社交登錄體驗',
+    automatic_account_linking: '自動鏈接具有相同標識的帳戶',
+    automatic_account_linking_tip:
+      '啟用後，如果用戶使用新的社交身份登錄，並且恰好有一個具有相同標識（例如，郵件地址）的現有帳戶，Logto 將自動將該社交身份鏈接到該帳戶。用戶將不會被要求選擇是否鏈接帳戶。',
+    required_sign_up_identifiers: '要求用戶提供遺漏的註冊標識',
+    required_sign_up_identifiers_tip:
+      '啟用後，通過社交提供商登錄的用戶在完成登錄之前必須填寫任何遺漏的註冊標識（例如，郵件）。\n\n若禁用，則用戶即使社交帳戶未同步，也可以在不提供遺漏標識的情況下繼續。',
+  },
+  passkey_sign_in: {
+    title: '通行密鑰登錄',
+    passkey_sign_in: '通行密鑰登錄',
+    enable_passkey_sign_in_description:
+      '啟用用戶通過通行密鑰（WebAuthn）快速安全地訪問應用程式，使用生物識別或安全密鑰等。',
+    prompts: '通行密鑰提示',
+    show_passkey_button: '在登錄頁面顯示「使用通行密鑰繼續」按鈕',
+    show_passkey_button_tip:
+      '禁用「使用通行密鑰繼續」按鈕後，登錄流程將優先使用標識，在下一步顯示密碼和通行密鑰選項。',
+    allow_autofill: '允許在標識字段中提示和自動填充已註冊的通行密鑰',
   },
   tip: {
     set_a_password: '啟用用戶名註冊，必須設置密碼。',
@@ -76,6 +98,38 @@ const sign_up_and_sign_in = {
     unknown_session_redirect_url: '未知 Session 重新導向 URL',
     unknown_session_redirect_url_tip:
       '有時，Logto 可能無法識別用戶在登錄頁面的 Session，比如 Session 過期或用戶書籤或分享錄入連結時。預設顯示"未知 Session" 404 錯誤。為增強用戶體驗，設定一個回退 URL，將用戶重定向回應用程式並重啟身份認證。',
+  },
+  username_policy: {
+    title: '使用者名稱政策',
+    description: '自訂使用者名稱要求，包括長度、允許的字元以及是否區分大小寫。',
+    manage_button: '管理',
+    modal_title: '使用者名稱政策',
+    modal_description: '為你的終端使用者自訂使用者名稱要求。',
+    length: {
+      title: '使用者名稱長度',
+      minimum: '最小值',
+      maximum: '最大值',
+      min_greater_than_max: '最小長度不能大於最大長度。',
+    },
+    allowed_chars: {
+      title: '允許的字元類型',
+      uppercase: '大寫字母（A-Z）',
+      lowercase: '小寫字母（a-z）',
+      numbers: '數字（0-9）',
+      underscore: '底線（_）',
+      no_valid_leading_char: '不允許僅使用數字。請至少啟用大寫字母、小寫字母或底線其中一項。',
+      no_char_selected: '請至少選擇一種字元類型。',
+    },
+    case_sensitive: {
+      title: '區分大小寫的使用者名稱',
+      description: '將大寫和小寫字母視為不同。「user123」和「User123」將被視為不同的使用者名稱。',
+    },
+    case_conflicts: {
+      title: '偵測到現有的使用者名稱衝突',
+      description:
+        '如果關閉區分大小寫，部分使用者名稱將會衝突。請在儲存前解決下方的 {{count}} 個衝突群組。',
+      sample_title: '衝突的使用者名稱',
+    },
   },
 };
 

@@ -11,10 +11,13 @@ export enum CardType {
   UserData = 'user_data',
   GrantData = 'grant_data',
   InteractionData = 'interaction_data',
+  ApplicationData = 'application_data',
+  OrganizationData = 'organization_data',
   TokenData = 'token_data',
   FetchExternalData = 'fetch_external_data',
   EnvironmentVariables = 'environment_variables',
   ApiContext = 'api_context',
+  ErrorHandling = 'error_handling',
 }
 
 type GuardCardProps = {

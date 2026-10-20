@@ -30,6 +30,33 @@ export enum SentinelActivityAction {
    * themselves (target), e.g. Magic Link.
    */
   OneTimeToken = 'OneTimeToken',
+  /**
+   * The subject tries to pass a TOTP MFA verification.
+   */
+  MfaTotp = 'MfaTotp',
+  /**
+   * The subject tries to pass a WebAuthn MFA verification.
+   */
+  WebAuthn = 'WebAuthn',
+  /**
+   * The subject tries to pass a backup code MFA verification.
+   */
+  MfaBackupCode = 'MfaBackupCode',
+  /**
+   * A verification code is sent to the target (email/phone), e.g. sign-in,
+   * register, forgot-password, or identifier-binding codes.
+   *
+   * Used by the message rate limit to throttle sends, distinct from the
+   * failure-based lockout actions above.
+   */
+  VerificationCodeSend = 'VerificationCodeSend',
+  /**
+   * A non-verification-code message is sent to the target (email/phone),
+   * e.g. an organization invitation.
+   *
+   * Used by the message rate limit to throttle sends.
+   */
+  MessageSend = 'MessageSend',
 }
 export const sentinelActivityActionGuard = z.nativeEnum(SentinelActivityAction);
 

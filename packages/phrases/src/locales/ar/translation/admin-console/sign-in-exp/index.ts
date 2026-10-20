@@ -43,6 +43,8 @@ const sign_in_exp = {
     hide_logto_branding: 'إخفاء علامة Logto التجارية',
     hide_logto_branding_description:
       'أزل عبارة "مدعوم من Logto". سلّط الضوء على علامتك فقط مع تجربة تسجيل دخول نظيفة واحترافية.',
+    hide_logto_branding_oss_note:
+      'هذه الميزة متاحة في <a>Logto Cloud</a> أو ضمن <selfHosted>خطط الاستضافة الذاتية</selfHosted>.',
   },
   branding_uploads: {
     app_logo: {
@@ -78,24 +80,42 @@ const sign_in_exp = {
   },
   custom_ui: {
     title: 'واجهة مخصصة',
+    cloud_tag: 'Cloud',
     css_code_editor_title: 'CSS مخصص',
+    css_code_editor_field_title: 'تجاوز CSS',
     css_code_editor_description1: 'انظر إلى مثال لـ CSS مخصص.',
     css_code_editor_description2: '<a>{{link}}</a>',
     css_code_editor_description_link_content: 'تعلم المزيد',
     css_code_editor_content_placeholder:
-      'أدخل CSS المخصص الخاص بك لتخصيص أنماط أي شيء وفقًا لمواصفاتك الدقيقة. اعبر عن إبداعك واجعل واجهة المستخدم الخاصة بك تبرز.',
+      'أدخل تعديلات CSS الخاصة بك هنا لتخصيص أنماط أي عنصر وفقًا لمتطلباتك الدقيقة. عبّر عن إبداعك واجعل واجهتك مميزة.',
     bring_your_ui_title: 'اجلب واجهتك الخاصة',
+    bring_your_ui_upload_title: 'تحميل أصول واجهة المستخدم المخصصة',
     bring_your_ui_description:
       'قم بتحميل حزمة مضغوطة (.zip) لاستبدال واجهة المستخدم المُعدة مسبقًا في Logto بالشفرة الخاصة بك. <a>تعلم المزيد</a>',
+    bring_your_ui_oss_description: 'خصّص واجهة تسجيل الدخول باستخدام الشيفرة الخاصة بك.',
+    bring_your_ui_oss_card_description:
+      'رفع واجهة مستخدم مخصصة متاح في <a>Logto Cloud</a> أو ضمن <selfHosted>خطط الاستضافة الذاتية</selfHosted>. لا حاجة إلى عمل fork أو إعادة النشر.',
+    bring_your_ui_oss_try_cloud: 'جرّب Cloud',
     preview_with_bring_your_ui_description:
       'تم تحميل أصول واجهة المستخدم المخصصة الخاصة بك بنجاح ويتم تقديمها الآن. وبالتالي ، تم تعطيل نافذة المعاينة المدمجة.\nلتجربة واجهة تسجيل الدخول المخصصة الخاصة بك ، انقر فوق زر "المعاينة المباشرة" لفتحها في علامة تبويب مستعرض جديدة.',
+    csp_description:
+      'اسمح بتعبيرات مصادر إضافية لواجهة تسجيل الدخول المخصصة الخاصة بك. تُطبّق هذه القيم فقط عند تقديم أصول واجهة المستخدم المخصصة.',
+    csp_script_src: 'script-src المسموح بها',
+    csp_script_src_tip:
+      'اسمح بتعبيرات مصادر HTTPS للبرامج النصية التي تحمّلها واجهتك المخصصة، مثل https://scripts.example.com أو https://*.example.com.',
+    csp_connect_src: 'connect-src المسموح بها',
+    csp_connect_src_tip:
+      'اسمح بتعبيرات مصادر HTTPS أو WSS لطلبات الشبكة التي ترسلها واجهتك المخصصة، مثل https://api.example.com أو wss://events.example.com.',
+    csp_source_invalid_error:
+      'أدخل تعبير مصدر صالحًا. استخدم عناوين URL من نوع https://؛ كما يدعم connect-src ‏wss://. كلمات CSP المفتاحية والفواصل المنقوطة غير مدعومة.',
+    csp_source_duplicate_error: 'تعبير المصدر هذا موجود بالفعل في القائمة.',
   },
   account_center: {
     title: 'مركز الحساب',
     description: 'خصص تدفقات مركز الحساب لديك باستخدام واجهات برمجة تطبيقات Logto.',
-    enable_account_api: 'تفعيل واجهة Account API',
+    enable_account_api: 'تفعيل مركز الحساب وواجهة Account API',
     enable_account_api_description:
-      'فعّل واجهة Account API لبناء مركز حساب مخصص ومنح المستخدمين النهائيين وصولًا مباشرًا إلى الواجهة دون استخدام Logto Management API.',
+      'يؤدي هذا إلى تفعيل واجهة Account API الموجهة للمستخدمين النهائيين ومركز الحساب الجاهز من Logto معًا. عند إيقافه، تصبح الميزتان غير متاحتين.',
     field_options: {
       off: 'إيقاف',
       edit: 'تحرير',
@@ -107,13 +127,21 @@ const sign_in_exp = {
       account_security: {
         title: 'أمان الحساب',
         description:
-          'أدِر الوصول إلى واجهة Account API لتمكين المستخدمين من عرض معلومات الهوية وعوامل المصادقة أو تعديلها بعد تسجيل الدخول إلى التطبيق. يجب على المستخدمين التحقق من هويتهم للحصول على معرّف سجل تحقق صالح لمدة 10 دقائق قبل إجراء هذه التغييرات المرتبطة بالأمان.',
+          'أدِر الوصول إلى واجهة Account API لتمكين المستخدمين من عرض معلومات الهوية وعوامل المصادقة أو تعديلها بعد تسجيل الدخول إلى التطبيق.',
+        security_verification: {
+          title: 'التحقق الأمني',
+          description:
+            'قبل تغيير إعدادات الأمان، يجب على المستخدمين التحقق من هويتهم للحصول على معرّف سجل تحقق صالح لمدة 10 دقائق. لتفعيل طريقة تحقق (البريد الإلكتروني، الهاتف، كلمة المرور)، اضبط إذن Account API أدناه على <strong>للقراءة فقط</strong> (الحد الأدنى) أو <strong>تحرير</strong> حتى يتمكن النظام من اكتشاف ما إذا كان المستخدم قد قام بتكوينه. <a>معرفة المزيد</a>',
+        },
         groups: {
           identifiers: {
             title: 'المعرّفات',
           },
           authentication_factors: {
             title: 'عوامل المصادقة',
+          },
+          session_management: {
+            title: 'إدارة الجلسات',
           },
         },
       },
@@ -148,6 +176,7 @@ const sign_in_exp = {
       password: 'كلمة المرور',
       mfa: 'المصادقة متعددة العوامل',
       mfa_description: 'اسمح للمستخدمين بإدارة طرق المصادقة متعددة العوامل من مركز الحساب.',
+      passkey: 'Passkey',
       username: 'اسم المستخدم',
       name: 'الاسم',
       avatar: 'الصورة الرمزية',
@@ -155,46 +184,74 @@ const sign_in_exp = {
       profile_description: 'تحكم في الوصول إلى سمات الملف الشخصي المنظمة.',
       custom_data: 'بيانات مخصصة',
       custom_data_description: 'تحكم في الوصول إلى بيانات JSON المخصصة المخزنة للمستخدم.',
+      sessions: 'إدارة الجلسات',
+      trusted_devices: 'الأجهزة الموثوقة',
+    },
+    profile_fields: {
+      title: 'حقول الملف الشخصي لمركز الحساب الجاهز',
+      add_profile_fields: 'إضافة حقول الملف الشخصي',
+      hint: {
+        not_in_list: 'غير موجود في القائمة؟',
+        set_up: 'الإعداد',
+        go_to: 'حقول الملف الشخصي الأخرى الآن.',
+      },
+      disabled_hint: {
+        name: 'لإضافة هذا الحقل، عيّن أولاً صلاحية "الاسم" إلى "تحرير/للقراءة فقط" في قسم ملف المستخدم أدناه.',
+        avatar:
+          'لإضافة هذا الحقل، عيّن أولاً صلاحية "الصورة الرمزية" إلى "تحرير/للقراءة فقط" في قسم ملف المستخدم أدناه.',
+        profile:
+          'لإضافة هذا الحقل، عيّن أولاً صلاحية "الملف الشخصي" إلى "تحرير/للقراءة فقط" في قسم ملف المستخدم أدناه.',
+        custom_data:
+          'لإضافة هذا الحقل، عيّن أولاً صلاحية "بيانات مخصصة" إلى "تحرير/للقراءة فقط" في قسم ملف المستخدم أدناه.',
+      },
     },
     webauthn_related_origins: 'أصول WebAuthn ذات الصلة',
     webauthn_related_origins_description:
       'أضف نطاقات تطبيقات الواجهة الأمامية المسموح لها بتسجيل مفاتيح المرور عبر واجهة Account API.',
     webauthn_related_origins_error: 'يجب أن يبدأ الأصل بـ https:// أو http://',
+    delete_account_url: 'حذف الحساب',
+    delete_account_url_description:
+      'قدّم عنوان URL لنقطة النهاية الخاصة بك لمعالجة حذف الحساب بمنطق مخصص.',
     prebuilt_ui: {
-      /** UNTRANSLATED */
-      title: 'INTEGRATE PREBUILT UI',
-      /** UNTRANSLATED */
+      title: 'دمج واجهة المستخدم المُعدة مسبقًا',
       description:
-        'Quickly integrate out-of-the-box verification and security setting flows with prebuilt UI.',
-      /** UNTRANSLATED */
-      flows_title: 'Integrate out-of-the-box security setting flows',
-      /** UNTRANSLATED */
+        'ادمج بسرعة مركز الحساب الجاهز أو التحقق الأمني أو تدفق تحديث ملف شخصي واحد باستخدام واجهة مستخدم مُعدة مسبقًا. ما عليك سوى دمج نطاقك مع المسار لتكوين عنوان URL لمركز الحساب (على سبيل المثال: https://auth.foo.com/account/email).',
+      permission_notice:
+        'لدمج هذه التدفقات المُعدة مسبقًا، قم بتعيين أذونات Account API ذات الصلة إلى <strong>تحرير</strong> في الإعدادات أدناه.',
+      account_center_title: 'دمج مركز الحساب الجاهز',
+      account_center_description:
+        'وجّه المستخدمين إلى مركز الحساب لإدارة إعدادات الأمان مثل البريد الإلكتروني والهاتف واسم المستخدم وكلمة المرور والمصادقة متعددة العوامل والحسابات المتصلة.',
+      flows_title: 'دمج تدفقات إعدادات الأمان الجاهزة',
+      single_task_flows_title: 'دمج تدفق مهمة واحدة جاهز',
       flows_description:
-        'Combine your domain with the route to form your account setting URL (e.g., https://auth.foo.com/account/email). Optionally add a `redirect=` URL parameter to return users to your app after successfully updating.',
+        'اتخذ نطاقك وأضفه إلى المسار لتشكل عنوان URL لإعدادات حسابك (مثل، https://auth.foo.com/account/email). بشكل اختياري، أضف `redirect=` لإرجاع المستخدمين إلى تطبيقك بعد التحديث بنجاح، أو `show_success=true` لإبقاء صفحة النجاح مرئية، أو `ui_locales=` لتجاوز اللغة الافتراضية، أو `identifier=` لملء حقل إدخال المعرّف مسبقًا.',
+      single_task_flows_description:
+        'وجّه المستخدمين مباشرةً إلى تدفق محدد (مثل ربط البريد الإلكتروني). بشكل اختياري، أضف `redirect=` لإرجاع المستخدمين إلى تطبيقك بعد التحديث بنجاح، أو `show_success=true` لإبقاء صفحة النجاح مرئية، أو `ui_locales=` لتجاوز اللغة الافتراضية، أو `identifier=` لملء حقل إدخال المعرّف مسبقًا.',
       tooltips: {
-        /** UNTRANSLATED */
-        email: 'Update your primary email address',
-        /** UNTRANSLATED */
-        phone: 'Update your primary phone number',
-        /** UNTRANSLATED */
-        username: 'Update your username',
-        /** UNTRANSLATED */
-        password: 'Set a new password',
-        /** UNTRANSLATED */
-        authenticator_app: 'Set up a new authenticator app for multi-factor authentication',
-        /** UNTRANSLATED */
-        passkey_add: 'Register a new passkey',
-        /** UNTRANSLATED */
-        passkey_manage: 'Manage your existing passkeys or add new ones',
-        /** UNTRANSLATED */
-        backup_codes_generate: 'Generate a new set of 10 backup codes',
-        /** UNTRANSLATED */
-        backup_codes_manage: 'View your available backup codes or generate new ones',
+        email: 'قم بتحديث عنوان بريدك الإلكتروني الرئيسي',
+        phone: 'قم بتحديث رقم هاتفك المحمول الرئيسي',
+        username: 'قم بتحديث اسم المستخدم الخاص بك',
+        password: 'عين كلمة مرور جديدة',
+        social: 'اربط حسابًا اجتماعيًا لتسجيل الدخول',
+        social_change: 'التبديل إلى حساب اجتماعي مرتبط آخر',
+        social_remove: 'أزل حسابًا اجتماعيًا مرتبطًا',
+        authenticator_app: 'قم بإعداد تطبيق مصادق جديد للمصادقة متعددة العوامل',
+        authenticator_app_replace: 'Replace your existing authenticator app with a new one',
+        passkey_add: 'تسجيل مفتاح مرور جديد',
+        passkey_manage: 'إدارة مفاتيح المرور الحالية أو إضافة مفاتيح جديدة',
+        backup_codes_generate: 'توليد مجموعة جديدة من 10 أكواد احتياطية',
+        backup_codes_manage: 'عرض الأكواد الاحتياطية المتاحة أو توليد أكواد جديدة',
+        account_center:
+          'الوصول إلى مركز الحساب لإدارة إعدادات الأمان مثل البريد الإلكتروني والهاتف واسم المستخدم وكلمة المرور والمصادقة متعددة العوامل والحسابات المتصلة',
+        profile: 'المركز الرئيسي لإدارة معلوماتك الشخصية (مثل الاسم والصورة الرمزية)',
+        sessions: 'عرض وإدارة جلساتك النشطة عبر الأجهزة',
       },
-      /** UNTRANSLATED */
-      customize_note: "Don't want the out-of-the-box experience? You can fully",
-      /** UNTRANSLATED */
-      customize_link: 'customize your flows with the Account API instead.',
+      customize_note: 'لا تريد التجربة المعدة مسبقًا؟ يمكنك بالكامل',
+      customize_link: 'تخصيص التدفقات الخاصة بك باستخدام واجهة Account API بدلاً من ذلك.',
+    },
+    custom_css: {
+      title: 'CSS مخصص',
+      description: 'تخصيص مظهر مركز الحساب باستخدام CSS مخصص.',
     },
   },
   sign_up_and_sign_in,

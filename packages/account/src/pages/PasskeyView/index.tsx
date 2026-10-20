@@ -4,11 +4,10 @@ import InputField from '@experience/shared/components/InputFields/InputField';
 import {
   AccountCenterControlValue,
   MfaFactor,
-  type Mfa,
   type UserMfaVerificationResponse,
 } from '@logto/schemas';
 import { format } from 'date-fns';
-import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useCallback, useContext, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
@@ -17,11 +16,13 @@ import { getMfaVerifications, deleteMfaVerification, updateWebAuthnName } from '
 import ConfirmModal from '@ac/components/ConfirmModal';
 import ErrorPage from '@ac/components/ErrorPage';
 import VerificationMethodList from '@ac/components/VerificationMethodList';
-import { passkeyDeletedRoute, passkeyAddRoute } from '@ac/constants/routes';
+import { passkeyAddRoute } from '@ac/constants/routes';
 import useApi from '@ac/hooks/use-api';
 import useErrorHandler from '@ac/hooks/use-error-handler';
 import SecondaryPageLayout from '@ac/layouts/SecondaryPageLayout';
+import { getDateFnsLocale } from '@ac/utils/date';
 import { formatPasskeyName } from '@ac/utils/passkey';
+import { isWebAuthnConfigurable } from '@ac/utils/security-page';
 
 import styles from './index.module.scss';
 
@@ -33,12 +34,11 @@ type PasskeyInfo = {
   lastUsedAt?: string;
 };
 
-const isWebAuthnEnabled = (mfa?: Mfa) => mfa?.factors.includes(MfaFactor.WebAuthn) ?? false;
-
-const formatDate = (dateString: string): string => format(new Date(dateString), 'MMMM d, yyyy');
+const formatDate = (dateString: string, language: string): string =>
+  format(new Date(dateString), 'PPP', { locale: getDateFnsLocale(language) });
 
 const PasskeyView = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { accountCenterSettings, experienceSettings, verificationId, setVerificationId, setToast } =
     useContext(PageContext);
@@ -102,12 +102,12 @@ const PasskeyView = () => {
       return;
     }
 
+    setPasskeys((previous) => previous?.filter((passkey) => passkey.id !== selectedPasskey.id));
     setShowDeleteConfirm(false);
-    void navigate(passkeyDeletedRoute, { replace: true });
+    setToast(t('account_center.passkey.deleted'));
   }, [
     deletePasskeyRequest,
     handleError,
-    navigate,
     selectedPasskey,
     setToast,
     setVerificationId,
@@ -155,26 +155,17 @@ const PasskeyView = () => {
     verificationId,
   ]);
 
-  const passkeyDisplayName = useMemo(() => {
-    if (!selectedPasskey) {
-      return '';
-    }
-    return (
-      formatPasskeyName(selectedPasskey.name, selectedPasskey.agent) ??
-      t('account_center.passkey.unnamed')
-    );
-  }, [selectedPasskey, t]);
-
   if (
     !accountCenterSettings?.enabled ||
-    accountCenterSettings.fields.mfa !== AccountCenterControlValue.Edit
+    (accountCenterSettings.fields.passkey ?? accountCenterSettings.fields.mfa) !==
+      AccountCenterControlValue.Edit
   ) {
     return (
       <ErrorPage titleKey="error.something_went_wrong" messageKey="error.feature_not_enabled" />
     );
   }
 
-  if (!isWebAuthnEnabled(experienceSettings?.mfa)) {
+  if (!isWebAuthnConfigurable(experienceSettings)) {
     return (
       <ErrorPage
         titleKey="error.something_went_wrong"
@@ -211,7 +202,7 @@ const PasskeyView = () => {
                     <div className={styles.passkeyMeta}>
                       <DynamicT
                         forKey="account_center.passkey.added"
-                        interpolation={{ date: formatDate(passkey.createdAt) }}
+                        interpolation={{ date: formatDate(passkey.createdAt, i18n.language) }}
                       />
                     </div>
                     <div className={styles.passkeyMeta}>
@@ -219,7 +210,7 @@ const PasskeyView = () => {
                         forKey="account_center.passkey.last_used"
                         interpolation={{
                           date: passkey.lastUsedAt
-                            ? formatDate(passkey.lastUsedAt)
+                            ? formatDate(passkey.lastUsedAt, i18n.language)
                             : t('account_center.passkey.never_used'),
                         }}
                       />
@@ -252,7 +243,7 @@ const PasskeyView = () => {
               );
             })}
           </div>
-          <div className={styles.divider} />
+          {passkeys.length > 0 && <div className={styles.divider} />}
           <div className={styles.addSection}>
             <div className={styles.addTitle}>
               <DynamicT forKey="account_center.passkey.add_another_title" />
@@ -264,7 +255,7 @@ const PasskeyView = () => {
               title="account_center.passkey.add_passkey"
               type="primary"
               onClick={() => {
-                void navigate(passkeyAddRoute);
+                navigate(passkeyAddRoute);
               }}
             />
           </div>
@@ -273,6 +264,8 @@ const PasskeyView = () => {
       <ConfirmModal
         isOpen={showDeleteConfirm}
         title="account_center.passkey.delete_confirmation_title"
+        confirmText="action.remove"
+        confirmButtonType="danger"
         onConfirm={() => {
           void handleDelete();
         }}
@@ -280,10 +273,7 @@ const PasskeyView = () => {
           setShowDeleteConfirm(false);
         }}
       >
-        <DynamicT
-          forKey="account_center.passkey.delete_confirmation_description"
-          interpolation={{ name: passkeyDisplayName }}
-        />
+        <DynamicT forKey="account_center.passkey.delete_confirmation_description" />
       </ConfirmModal>
       <ConfirmModal
         isOpen={showEditModal}

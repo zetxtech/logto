@@ -1,5 +1,6 @@
-/* eslint-disable max-lines */
+/* eslint-disable max-lines -- MFA settings share one form state and atomic save operation */
 import {
+  type AdaptiveMfa,
   ConnectorType,
   MfaFactor,
   MfaPolicy,
@@ -7,6 +8,7 @@ import {
   SignInIdentifier,
   type SignInExperience,
   type SignIn,
+  type TrustedDevicePolicy,
 } from '@logto/schemas';
 import { useContext, useEffect, useMemo } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -35,17 +37,33 @@ import { isPaidPlan } from '@/utils/subscription';
 import { type MfaConfigForm, type MfaConfig } from '../types';
 
 import FactorLabel from './FactorLabel';
+import TrustedDeviceSettings from './TrustedDeviceSettings';
 import UpsellNotice from './UpsellNotice';
 import styles from './index.module.scss';
-import { convertMfaFormToConfig, convertMfaConfigToForm, validateBackupCodeFactor } from './utils';
+import {
+  buildMfaPatchPayload,
+  convertMfaFormToConfig,
+  convertMfaConfigToForm,
+  getMfaRequirementMode,
+  getMfaRequirementState,
+  MfaRequirementMode,
+  normalizeSetUpPrompt,
+  validateBackupCodeFactor,
+} from './utils';
 
 type Props = {
   readonly data: MfaConfig;
+  readonly adaptiveMfa?: AdaptiveMfa;
+  readonly trustedDevice?: TrustedDevicePolicy;
   readonly signInMethods: SignIn['methods'];
-  readonly onMfaUpdated: (updatedData: MfaConfig) => void;
+  readonly onMfaUpdated: (
+    updatedData: MfaConfig,
+    adaptiveMfa?: AdaptiveMfa,
+    trustedDevice?: TrustedDevicePolicy
+  ) => void;
 };
 
-function MfaForm({ data, signInMethods, onMfaUpdated }: Props) {
+function MfaForm({ data, adaptiveMfa, trustedDevice, signInMethods, onMfaUpdated }: Props) {
   const {
     currentSubscription: { planId, isEnterprisePlan },
     currentSubscriptionQuota,
@@ -61,12 +79,15 @@ function MfaForm({ data, signInMethods, onMfaUpdated }: Props) {
   const {
     register,
     reset,
-    formState: { isDirty, isSubmitting },
+    formState: { isDirty, isSubmitting, errors, dirtyFields },
     handleSubmit,
     control,
     watch,
     setValue,
-  } = useForm<MfaConfigForm>({ defaultValues: convertMfaConfigToForm(data), mode: 'onChange' });
+  } = useForm<MfaConfigForm>({
+    defaultValues: convertMfaConfigToForm(data, adaptiveMfa, trustedDevice),
+    mode: 'onChange',
+  });
   const api = useApi();
 
   const formValues = watch();
@@ -120,9 +141,13 @@ function MfaForm({ data, signInMethods, onMfaUpdated }: Props) {
     if (formValues.organizationRequiredMfaPolicy !== OrganizationRequiredMfaPolicy.NoPrompt) {
       setValue('organizationRequiredMfaPolicy', OrganizationRequiredMfaPolicy.NoPrompt);
     }
+
+    if (formValues.adaptiveMfaEnabled) {
+      setValue('adaptiveMfaEnabled', false);
+    }
   }, [formValues, setValue]);
 
-  const mfaPolicyOptions = useMemo(
+  const optionalMfaPolicyOptions = useMemo(
     () => [
       {
         value: MfaPolicy.NoPrompt,
@@ -140,6 +165,20 @@ function MfaForm({ data, signInMethods, onMfaUpdated }: Props) {
     [t]
   );
 
+  const nonSkippableMfaPromptOptions = useMemo(
+    () => [
+      {
+        value: MfaPolicy.PromptAtSignInAndSignUpMandatory,
+        title: t('mfa.prompt_at_sign_in_and_sign_up_mandatory'),
+      },
+      {
+        value: MfaPolicy.PromptOnlyAtSignInMandatory,
+        title: t('mfa.prompt_only_at_sign_in_mandatory'),
+      },
+    ],
+    [t]
+  );
+
   const organizationEnabledMfaPolicyOptions = useMemo(
     () => [
       {
@@ -148,11 +187,64 @@ function MfaForm({ data, signInMethods, onMfaUpdated }: Props) {
       },
       {
         value: OrganizationRequiredMfaPolicy.Mandatory,
-        title: t('mfa.prompt_at_sign_in_no_skip'),
+        title: t('mfa.prompt_at_sign_in_non_skippable'),
       },
     ],
     [t]
   );
+
+  const mfaRequirementOptions = useMemo(
+    () => [
+      {
+        value: MfaRequirementMode.Optional,
+        title: t('mfa.require_mfa_optional'),
+      },
+      {
+        value: MfaRequirementMode.Adaptive,
+        title: t('mfa.require_mfa_adaptive'),
+      },
+      {
+        value: MfaRequirementMode.Mandatory,
+        title: t('mfa.require_mfa_mandatory'),
+      },
+    ],
+    [t]
+  );
+
+  const mfaRequirementMode = useMemo(
+    () =>
+      getMfaRequirementMode({
+        isMandatory: formValues.isMandatory,
+        adaptiveMfaEnabled: formValues.adaptiveMfaEnabled,
+      }),
+    [formValues.isMandatory, formValues.adaptiveMfaEnabled]
+  );
+
+  useEffect(() => {
+    if (mfaRequirementMode === MfaRequirementMode.Mandatory && formValues.adaptiveMfaEnabled) {
+      // This effect normalizes legacy state after form hydration/watch updates.
+      // Older data can contain { isMandatory: true, adaptiveMfaEnabled: true },
+      // but the new 3-option requirement mode treats "Mandatory" as
+      // { isMandatory: true, adaptiveMfaEnabled: false }.
+      //
+      // Use `reset()` instead of `setValue()` so the normalized snapshot becomes
+      // the form baseline and we avoid introducing extra dirty changes from this
+      // internal normalization. `keepDirty` and `keepDirtyValues` preserve any
+      // existing user edits/state instead of clearing them.
+      reset(
+        { ...formValues, adaptiveMfaEnabled: false },
+        { keepDirty: true, keepDirtyValues: true }
+      );
+    }
+  }, [mfaRequirementMode, formValues, reset]);
+
+  const shouldShowSetUpPrompt = mfaRequirementMode !== MfaRequirementMode.Mandatory;
+  const shouldShowOrganizationRequiredMfaPolicy =
+    mfaRequirementMode === MfaRequirementMode.Optional;
+  const setUpPromptOptions =
+    mfaRequirementMode === MfaRequirementMode.Adaptive
+      ? nonSkippableMfaPromptOptions
+      : optionalMfaPolicyOptions;
 
   const onSubmit = handleSubmit(
     trySubmitSafe(async (formData) => {
@@ -172,15 +264,20 @@ function MfaForm({ data, signInMethods, onMfaUpdated }: Props) {
         return;
       }
 
-      const { mfa: updatedMfaConfig } = await api
+      const payload = buildMfaPatchPayload(formData);
+      const {
+        mfa: updatedMfaConfig,
+        adaptiveMfa: updatedAdaptiveMfa,
+        trustedDevice: updatedTrustedDevice,
+      } = await api
         .patch('api/sign-in-exp', {
-          json: { mfa: mfaConfig },
+          json: payload,
         })
         .json<SignInExperience>();
       mutateSubscriptionQuotaAndUsages();
-      reset(convertMfaConfigToForm(updatedMfaConfig));
+      reset(convertMfaConfigToForm(updatedMfaConfig, updatedAdaptiveMfa, updatedTrustedDevice));
       toast.success(t('general.saved'));
-      onMfaUpdated(updatedMfaConfig);
+      onMfaUpdated(updatedMfaConfig, updatedAdaptiveMfa, updatedTrustedDevice);
     })
   );
 
@@ -288,21 +385,50 @@ function MfaForm({ data, signInMethods, onMfaUpdated }: Props) {
           learnMoreLink={{ href: mfa }}
         >
           <FormField title="mfa.require_mfa" headlineSpacing="large">
-            <Switch
-              disabled={isPolicySettingsDisabled}
-              label={t('mfa.require_mfa_label')}
-              {...register('isMandatory')}
+            <Select
+              hasSelectedOptionIndicator
+              value={mfaRequirementMode}
+              options={mfaRequirementOptions}
+              isReadOnly={isPolicySettingsDisabled}
+              onChange={(mode) => {
+                if (!mode) {
+                  return;
+                }
+
+                const nextState = getMfaRequirementState(mode);
+                const currentSetUpPrompt = formValues.setUpPrompt;
+                setValue('isMandatory', nextState.isMandatory, {
+                  shouldDirty: true,
+                  shouldTouch: true,
+                });
+                setValue('adaptiveMfaEnabled', nextState.adaptiveMfaEnabled, {
+                  shouldDirty: true,
+                  shouldTouch: true,
+                });
+
+                if (mode !== MfaRequirementMode.Mandatory) {
+                  setValue(
+                    'setUpPrompt',
+                    normalizeSetUpPrompt(currentSetUpPrompt, mode === MfaRequirementMode.Adaptive),
+                    {
+                      shouldDirty: true,
+                      shouldTouch: true,
+                    }
+                  );
+                }
+              }}
             />
           </FormField>
-          {!formValues.isMandatory && (
+          {shouldShowSetUpPrompt && (
             <FormField title="mfa.set_up_prompt" headlineSpacing="large">
               <Controller
                 control={control}
                 name="setUpPrompt"
                 render={({ field: { onChange, value } }) => (
                   <Select
+                    hasSelectedOptionIndicator
                     value={value}
-                    options={mfaPolicyOptions}
+                    options={setUpPromptOptions}
                     isReadOnly={isPolicySettingsDisabled}
                     onChange={onChange}
                   />
@@ -310,7 +436,7 @@ function MfaForm({ data, signInMethods, onMfaUpdated }: Props) {
               />
             </FormField>
           )}
-          {!formValues.isMandatory && (
+          {shouldShowOrganizationRequiredMfaPolicy && (
             <FormField title="mfa.set_up_organization_required_mfa_prompt" headlineSpacing="large">
               <Controller
                 control={control}
@@ -318,6 +444,7 @@ function MfaForm({ data, signInMethods, onMfaUpdated }: Props) {
                 render={({ field: { onChange, value } }) => (
                   <Select
                     // Fallback to `NoPrompt` if the value is not set
+                    hasSelectedOptionIndicator
                     value={value ?? OrganizationRequiredMfaPolicy.NoPrompt}
                     options={organizationEnabledMfaPolicyOptions}
                     isReadOnly={isPolicySettingsDisabled}
@@ -328,6 +455,12 @@ function MfaForm({ data, signInMethods, onMfaUpdated }: Props) {
             </FormField>
           )}
         </FormCard>
+        <TrustedDeviceSettings
+          register={register}
+          errors={errors}
+          isDisabled={isPolicySettingsDisabled}
+          isDurationDirty={Boolean(dirtyFields.trustedDeviceDurationDays)}
+        />
       </DetailsForm>
       <UnsavedChangesAlertModal hasUnsavedChanges={isDirty} />
     </>

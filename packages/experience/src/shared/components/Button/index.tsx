@@ -8,7 +8,7 @@ import DynamicT from '@/shared/components/DynamicT';
 import RotatingRingIcon from './RotatingRingIcon';
 import styles from './index.module.scss';
 
-export type ButtonType = 'primary' | 'secondary';
+export type ButtonType = 'primary' | 'secondary' | 'danger';
 
 type BaseProps = Omit<HTMLProps<HTMLButtonElement>, 'type' | 'size' | 'title'> & {
   readonly htmlType?: 'button' | 'submit' | 'reset';
@@ -23,7 +23,7 @@ type BaseProps = Omit<HTMLProps<HTMLButtonElement>, 'type' | 'size' | 'title'> &
 type Props = BaseProps & {
   readonly title: TFuncKey;
   readonly icon?: React.ReactNode;
-  readonly i18nProps?: Record<string, string>;
+  readonly i18nProps?: Record<string, unknown>;
 };
 
 const Button = ({

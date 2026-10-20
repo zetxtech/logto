@@ -17,7 +17,6 @@ import TextInput from '@/ds-components/TextInput';
 import TextLink from '@/ds-components/TextLink';
 import useApi, { type RequestError } from '@/hooks/use-api';
 import { mfa } from '@/hooks/use-console-routes/routes/mfa';
-import useDocumentationUrl from '@/hooks/use-documentation-url';
 import { trySubmitSafe } from '@/utils/form';
 import { isJsonObject } from '@/utils/json';
 
@@ -25,6 +24,7 @@ import { type OrganizationDetailsOutletContext } from '../types';
 import { assembleData, normalizeData, type FormData } from '../utils';
 
 import JitSettings from './JitSettings';
+import TrustedDeviceSettings from './TrustedDeviceSettings';
 import styles from './index.module.scss';
 
 function Settings() {
@@ -47,8 +47,8 @@ function Settings() {
     watch,
   } = form;
   const [isMfaRequired] = watch(['isMfaRequired']);
+  const isGlobalTrustedDevicePolicyEnabled = Boolean(signInExperience?.trustedDevice.enabled);
   const api = useApi();
-  const { getDocumentationUrl } = useDocumentationUrl();
 
   const onSubmit = handleSubmit(
     trySubmitSafe(async (data) => {
@@ -140,6 +140,11 @@ function Settings() {
             </InlineNotification>
           )}
         </FormField>
+        <TrustedDeviceSettings
+          isGlobalPolicyEnabled={isGlobalTrustedDevicePolicyEnabled}
+          isGlobalPolicyLoaded={Boolean(signInExperience)}
+          register={register}
+        />
       </FormCard>
       <JitSettings form={form} />
       <UnsavedChangesAlertModal hasUnsavedChanges={!isDeleting && isDirty} />

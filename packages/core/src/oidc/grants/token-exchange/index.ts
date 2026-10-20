@@ -2,26 +2,55 @@
  * @overview This file implements the `token_exchange` grant type. The grant type is used to impersonate
  *
  * @see {@link https://github.com/logto-io/rfcs | Logto RFCs} for more information about RFC 0005.
+ *
+ * @remarks
+ * Unlike the `refresh_token` and `client_credentials` grants, this grant is Logto's own and has
+ * no upstream counterpart to stay in sync with. It still consumes the shared token-endpoint
+ * helpers from v9's `grant_common.js` through the `oidc-provider-internals.js` seam module, so
+ * the sender-constraining (mTLS and DPoP) behavior stays aligned with the forked grants.
+ *
+ * This grant is deliberately a first-party-only capability: subject tokens are minted through
+ * the Management API by the tenant's own trusted backends, and the exchange involves no user
+ * consent, while third-party access is governed by the consent model — the two are mutually
+ * exclusive, so third-party applications can never enable this grant type (enforced when
+ * configuring applications, see `assertThirdPartyApplicationTokenExchangeDisabled`). That is
+ * also why no per-client scope filtering happens here: every client that can reach this grant
+ * is first-party and carries no scope allowlist, so issued scopes are capped only by what the
+ * user owns and by the global OIDC scope set. A third party that needs an exchanged token
+ * should obtain it from the tenant's own machine-to-machine backend instead of performing the
+ * exchange itself.
  */
 
 import { buildOrganizationUrn } from '@logto/core-kit';
 import { GrantType } from '@logto/schemas';
-import type { Provider } from 'oidc-provider';
+import { nanoid } from 'nanoid';
 import { errors } from 'oidc-provider';
-import resolveResource from 'oidc-provider/lib/helpers/resolve_resource.js';
-import validatePresence from 'oidc-provider/lib/helpers/validate_presence.js';
-import instance from 'oidc-provider/lib/helpers/weak_cache.js';
 
 import { type EnvSet } from '#src/env-set/index.js';
+import { assertUserHasApplicationAccessForOidc } from '#src/oidc/application-access-control.js';
+import {
+  applyDpopBinding,
+  applyMtlsBinding,
+  checkDpopRequired,
+  checkMtlsCert,
+  createAccessToken,
+  dpopValidate,
+  getProviderConfiguration,
+  type GrantTypeHandler,
+  resolveResource,
+  validateAccount,
+  validatePresence,
+} from '#src/oidc/oidc-provider-internals.js';
+import type Libraries from '#src/tenants/Libraries.js';
 import type Queries from '#src/tenants/Queries.js';
 import assertThat from '#src/utils/assert-that.js';
 
 import {
-  isThirdPartyApplication,
   getSharedResourceServerData,
+  isThirdPartyApplication,
   reversedResourceAccessTokenTtl,
 } from '../../resource.js';
-import { handleClientCertificate, handleDPoP, checkOrganizationAccess } from '../utils.js';
+import { checkOrganizationAccess } from '../utils.js';
 
 import { validateSubjectToken } from './account.js';
 import { handleActorToken } from './actor-token.js';
@@ -53,67 +82,94 @@ const requiredParameters = Object.freeze([
 ] as const) satisfies ReadonlyArray<(typeof parameters)[number]>;
 
 /* eslint-disable @silverhand/fp/no-mutation, @typescript-eslint/no-unsafe-assignment */
-export const buildHandler: (
+type Handler = (
   envSet: EnvSet,
-  queries: Queries
-) => Parameters<Provider['registerGrantType']>['1'] = (envSet, queries) => async (ctx, next) => {
+  queries: Queries,
+  applicationAccessControl: Libraries['applicationAccessControl']
+) => GrantTypeHandler;
+
+export const buildHandler: Handler = (envSet, queries, appAccess) => async (ctx) => {
   const { client, params, requestParamScopes, provider } = ctx.oidc;
-  const { Account, AccessToken, Grant } = provider;
+  const { AccessToken, Grant } = provider;
 
   assertThat(params, new InvalidGrant('parameters must be available'));
   assertThat(client, new InvalidClient('client must be available'));
-  // We don't allow third-party applications to perform token exchange
-  assertThat(
-    !(await isThirdPartyApplication(queries, client.clientId)),
-    new InvalidClient('third-party applications are not allowed for this grant type')
-  );
+
+  const isThirdParty = await isThirdPartyApplication(queries, client.clientId);
 
   validatePresence(ctx, ...requiredParameters);
 
-  const providerInstance = instance(provider);
   const {
-    features: { userinfo, resourceIndicators },
+    features: {
+      userinfo,
+      resourceIndicators,
+      mTLS: { getCertificate },
+    },
     scopes: oidcScopes,
-  } = providerInstance.configuration();
+    findAccount,
+  } = getProviderConfiguration(provider);
 
-  const { userId, subjectTokenId } = await validateSubjectToken(
+  const dPoP = await dpopValidate(ctx);
+
+  const { userId, subjectTokenId } = await validateSubjectToken({
     queries,
-    String(params.subject_token),
-    String(params.subject_token_type)
-  );
-
-  const account = await Account.findAccount(ctx, userId);
-
-  if (!account) {
-    throw new InvalidGrant('subject token invalid (referenced account not found)');
-  }
-
-  ctx.oidc.entity('Account', account);
-
-  const grant = new Grant({
-    accountId: account.accountId,
-    clientId: client.clientId,
-  });
-
-  const { organizationId } = await checkOrganizationAccess(ctx, queries, account);
-
-  const accessToken = new AccessToken({
-    accountId: account.accountId,
-    clientId: client.clientId,
-    gty: GrantType.TokenExchange,
-    client,
-    grantId: await grant.save(),
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-    scope: undefined!,
-    extra: {
-      ...(subjectTokenId ? { subjectTokenId } : {}),
+    subjectToken: String(params.subject_token),
+    subjectTokenType: String(params.subject_token_type),
+    AccessToken,
+    jwtVerificationOptions: {
+      localJWKSet: envSet.oidc.localJWKSet,
+      issuer: envSet.oidc.issuer,
     },
   });
 
-  await handleDPoP(ctx, accessToken);
-  await handleClientCertificate(ctx, accessToken);
+  const account = await validateAccount(ctx, findAccount, { accountId: userId }, 'subject token');
 
-  /** The scopes requested by the client. If not provided, use the scopes from the refresh token. */
+  ctx.oidc.entity('Account', account);
+
+  await assertUserHasApplicationAccessForOidc(
+    appAccess,
+    client.clientId,
+    account.accountId,
+    client.metadata().appLevelAccessControlEnabled
+  );
+
+  // Pre-generate grant ID to avoid a separate DB write just to obtain it.
+  // oidc-provider's BaseModel.save() skips ID generation when jti is already set.
+  const grantId = nanoid();
+  // eslint-disable-next-line no-restricted-syntax -- jti is accepted by BaseModel constructor at runtime but not in Grant typings
+  const grant = new Grant({
+    jti: grantId,
+    accountId: account.accountId,
+    clientId: client.clientId,
+  } as ConstructorParameters<typeof Grant>[0]);
+
+  const { organizationId } = await checkOrganizationAccess(ctx, {
+    envSet,
+    queries,
+    account,
+    isThirdParty,
+  });
+
+  const accessToken = createAccessToken(
+    ctx,
+    AccessToken,
+    {
+      accountId: account.accountId,
+      grantId,
+    },
+    GrantType.TokenExchange
+  );
+  accessToken.extra = {
+    ...(subjectTokenId ? { subjectTokenId } : {}),
+  };
+
+  await applyDpopBinding(ctx, dPoP, accessToken);
+  checkDpopRequired(ctx, dPoP);
+
+  const cert = checkMtlsCert(ctx, getCertificate);
+  applyMtlsBinding(accessToken, cert);
+
+  /** The scopes requested by the client. */
   const scope = requestParamScopes;
   const resource = await resolveResource(
     ctx,
@@ -184,9 +240,9 @@ export const buildHandler: (
   // Handle the actor token
   const { actorId } = await handleActorToken(ctx);
   if (actorId) {
+    // @see https://github.com/panva/node-oidc-provider/blob/main/lib/models/formats/jwt.js#L118
     // The JWT generator in node-oidc-provider only recognizes a fixed list of claims,
     // to add other claims to JWT, the only way is to return them in `extraTokenClaims` function.
-    // @see https://github.com/panva/node-oidc-provider/blob/main/lib/models/formats/jwt.js#L118
     // We save the `act` data in the `extra` field temporarily,
     // so that we can get this context it in the `extraTokenClaims` function and add it to the JWT.
     accessToken.extra = {
@@ -212,7 +268,5 @@ export const buildHandler: (
     scope: accessToken.scope,
     token_type: accessToken.tokenType,
   };
-
-  await next();
 };
 /* eslint-enable @silverhand/fp/no-mutation, @typescript-eslint/no-unsafe-assignment */

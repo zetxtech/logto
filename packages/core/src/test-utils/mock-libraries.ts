@@ -10,10 +10,17 @@ const { jest } = import.meta;
 export const mockLogtoConfigsLibrary: jest.Mocked<LogtoConfigLibrary> = {
   getCloudConnectionData: jest.fn(),
   getOidcConfigs: jest.fn(),
+  getRedactedOidcKeyResponse: jest.fn(),
+  promoteScheduledSigningKeyRotation: jest.fn(),
   upsertJwtCustomizer: jest.fn(),
   getJwtCustomizer: jest.fn(),
   getJwtCustomizers: jest.fn(),
   updateJwtCustomizer: jest.fn(),
+  upsertAction: jest.fn(),
+  getAction: jest.fn(),
+  getActions: jest.fn(),
+  updateAction: jest.fn(),
+  upsertIdTokenConfig: jest.fn(),
 };
 
 export const mockCloudClient = new Client<typeof router>({ baseUrl: 'http://localhost:3001' });

@@ -1,8 +1,9 @@
 import Button from '@experience/shared/components/Button';
 import SmartInputField from '@experience/shared/components/InputFields/SmartInputField';
+import { buildUsernamePolicyDescription } from '@experience/shared/utils/username-policy-description';
 import { validateUsername } from '@experience/shared/utils/validate-username';
 import { AccountCenterControlValue, SignInIdentifier } from '@logto/schemas';
-import { useContext, useEffect, useState, type FormEvent } from 'react';
+import { useContext, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
@@ -14,7 +15,9 @@ import VerificationMethodList from '@ac/components/VerificationMethodList';
 import { usernameSuccessRoute } from '@ac/constants/routes';
 import useApi from '@ac/hooks/use-api';
 import useErrorHandler from '@ac/hooks/use-error-handler';
+import useIdentifierParam from '@ac/hooks/use-identifier-param';
 import SecondaryPageLayout from '@ac/layouts/SecondaryPageLayout';
+import { sessionStorage } from '@ac/utils/session-storage';
 
 import styles from '../CodeFlow/index.module.scss';
 
@@ -24,13 +27,15 @@ const Username = () => {
   const { loading } = useContext(LoadingContext);
   const {
     accountCenterSettings,
+    experienceSettings,
+    refreshUserInfo,
     verificationId,
     setVerificationId,
     setToast,
     userInfo,
-    setUserInfo,
   } = useContext(PageContext);
-  const defaultUsername = userInfo?.username ?? '';
+  const identifierParam = useIdentifierParam();
+  const defaultUsername = identifierParam ?? userInfo?.username ?? '';
   const [pendingUsername, setPendingUsername] = useState(defaultUsername);
   const [inputKey, setInputKey] = useState(defaultUsername);
   const [usernameError, setUsernameError] = useState<string>();
@@ -41,6 +46,21 @@ const Username = () => {
     setPendingUsername((current) => current || defaultUsername);
     setInputKey(defaultUsername);
   }, [defaultUsername]);
+
+  useEffect(() => {
+    if (verificationId) {
+      sessionStorage.clearRouteRestore();
+    }
+  }, [verificationId]);
+
+  /**
+   * Replaces the static page description (which states the default hard-floor rules) when the
+   * tenant policy is restrictive, so the page never contradicts the enforced policy.
+   */
+  const usernamePolicyDescription = useMemo(
+    () => buildUsernamePolicyDescription(experienceSettings?.usernamePolicy, t),
+    [experienceSettings?.usernamePolicy, t]
+  );
 
   if (
     !accountCenterSettings?.enabled ||
@@ -70,7 +90,7 @@ const Username = () => {
       return;
     }
 
-    const validationError = validateUsername(username);
+    const validationError = validateUsername(username, experienceSettings?.usernamePolicy);
 
     if (validationError) {
       const message =
@@ -105,14 +125,19 @@ const Username = () => {
       return;
     }
 
-    setUserInfo((current) => ({ ...current, username }));
-    void navigate(usernameSuccessRoute, { replace: true });
+    await refreshUserInfo();
+    navigate(usernameSuccessRoute, { replace: true });
   };
 
   return (
     <SecondaryPageLayout
       title="account_center.username.title"
-      description="account_center.username.description"
+      description={
+        usernamePolicyDescription
+          ? 'account_center.username.policy_description'
+          : 'account_center.username.description'
+      }
+      descriptionProps={{ requirements: usernamePolicyDescription }}
     >
       <form className={styles.container} onSubmit={handleSubmit}>
         <SmartInputField
@@ -132,7 +157,7 @@ const Username = () => {
         />
         <Button
           className={styles.submit}
-          title="action.continue"
+          title="action.save"
           htmlType="submit"
           isLoading={loading}
         />

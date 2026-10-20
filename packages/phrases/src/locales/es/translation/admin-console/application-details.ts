@@ -1,3 +1,5 @@
+import concurrent_device_limit from './concurrent-device-limit.js';
+
 const application_details = {
   page_title: 'Detalles de la aplicación',
   back_to_applications: 'Volver a Aplicaciones',
@@ -44,6 +46,8 @@ const application_details = {
     'El URI hacia donde se redirecciona después de que un usuario inicie sesión (correctamente o no). Consulta OpenID Connect <a>AuthRequest</a> para más información.',
   mixed_redirect_uri_warning:
     'Tu tipo de aplicación no es compatible con al menos uno de los URIs de redireccionamiento. No sigue las mejores prácticas y recomendamos encarecidamente mantener los URIs de redireccionamiento consistentes.',
+  wildcard_redirect_uri_warning:
+    'Los URIs de redireccionamiento con comodín no son estándar OIDC y pueden aumentar la superficie de ataque. Úsalos con cuidado y prefiere URIs de redireccionamiento exactos siempre que sea posible.',
   post_sign_out_redirect_uri: 'Post Sign-out URI de Redireccionamiento',
   post_sign_out_redirect_uris: 'Post Sign-out URIs de Redireccionamiento',
   post_sign_out_redirect_uri_placeholder: 'https://tu.pagina.com/home',
@@ -76,6 +80,18 @@ const application_details = {
   backchannel_logout_uri_session_required: '¿Es necesaria la sesión?',
   backchannel_logout_uri_session_required_description:
     'Cuando está habilitado, el RP requiere que una reclamación `sid` (ID de sesión) se incluya en el token de cierre de sesión para identificar la sesión del RP con el OP cuando se usa el `backchannel_logout_uri`.',
+  token_exchange: 'Intercambio de tokens',
+  token_exchange_description:
+    'Gestiona la configuración de intercambio de tokens para esta aplicación.',
+  allow_token_exchange: 'Permitir intercambio de tokens',
+  allow_token_exchange_description:
+    'Permite que esta aplicación inicie solicitudes de intercambio de tokens. Esto es necesario para la <impersonationLink>suplantación de usuario</impersonationLink> y los <patLink>tokens de acceso personal</patLink>.',
+  allow_token_exchange_public_client_warning:
+    'No se recomienda habilitar el intercambio de tokens para clientes públicos (aplicación de una sola página / aplicación nativa). Los clientes públicos no pueden almacenar credenciales de forma segura, lo que puede exponer tu aplicación a riesgos de suplantación de tokens.',
+  device_flow_tag: 'Flujo de dispositivo',
+  device_flow_notification:
+    'Esta aplicación habilita el flujo de autorización de dispositivos OAuth 2.0 (Device Authorization Flow) para dispositivos con entrada limitada o aplicaciones sin interfaz (p. ej., televisores, CLI). Los usuarios completan el inicio de sesión en un dispositivo separado ingresando un código de dispositivo o escaneando un código QR. <a>Más información</a>',
+  device_flow_try_demo: 'Probar la demo',
   delete_description:
     'Esta acción no se puede deshacer. Eliminará permanentemente la aplicación. Ingresa el nombre de la aplicación <span>{{name}}</span> para confirmar.',
   enter_your_application_name: 'Ingresa el nombre de tu aplicación',
@@ -106,6 +122,45 @@ const application_details = {
   field_custom_data_tip:
     'Información personalizada adicional de la aplicación no listada en las propiedades predefinidas de la aplicación, como configuraciones específicas del negocio.',
   custom_data_invalid: 'Los datos personalizados deben ser un objeto JSON válido',
+  access_control: {
+    name: 'Reglas',
+    title: 'Control de acceso',
+    description: 'Personaliza tus reglas para el control de acceso a nivel de aplicación.',
+    enable: 'Habilitar control de acceso a nivel de aplicación',
+    enable_description:
+      'Habilita el control de acceso granular para restringir qué usuarios pueden acceder a esta aplicación. Si está deshabilitado, todos los usuarios registrados en el sistema pueden acceder a ella.',
+    enable_without_rules_notice:
+      'Agrega al menos una regla de acceso antes de habilitar el control de acceso.',
+    load_error: 'No se pudieron cargar las reglas de control de acceso.',
+    custom_allow_rules: 'Reglas de permiso personalizadas',
+    custom_allow_rules_description:
+      'Crea reglas para que los usuarios con ciertos atributos puedan acceder automáticamente. Se requiere al menos una regla cuando está habilitado.',
+    rules: 'Reglas de acceso',
+    add_rules: 'Agregar reglas',
+    rules_description:
+      'Los usuarios pueden acceder a esta aplicación cuando coinciden con cualquiera de las reglas configuradas.',
+    empty_rules_description: 'Aún no hay reglas configuradas.',
+    delete_rule_confirmation: '¿Seguro que quieres eliminar esta regla?',
+    rule_table_rules: 'Reglas',
+    rule_table_description: 'Descripción',
+    rule_table_users: 'Usuarios',
+    rule_table_members: 'Miembros',
+    rule_table_user_id: 'ID de usuario',
+    rule_count: '{{count}} regla',
+    rule_count_other: '{{count}} reglas',
+    rule_users: 'Usuarios',
+    rule_users_description: 'Usuarios específicos pueden acceder a esta aplicación.',
+    rule_roles: 'Roles',
+    rule_user_roles: 'Roles de usuario',
+    rule_user_roles_description:
+      'Los usuarios asignados a los roles de usuario seleccionados pueden acceder a esta aplicación.',
+    rule_organizations: 'Organizaciones',
+    rule_organizations_description:
+      'Todos los miembros actuales y futuros de las organizaciones seleccionadas pueden acceder a esta aplicación.',
+    rule_organization_roles: 'Roles de organización',
+    rule_organization_roles_description:
+      'Los miembros con los roles de organización seleccionados en las organizaciones seleccionadas pueden acceder a esta aplicación.',
+  },
   branding: {
     name: 'Marca',
     description:
@@ -249,6 +304,13 @@ const application_details = {
     email_address: 'Dirección de correo electrónico',
     email_address_description: 'Usar dirección de correo electrónico como ID de Nombre',
   },
+  saml_idp_authentication: {
+    always_force_authn: 'Forzar autenticación siempre',
+    always_force_authn_description:
+      'Exigir a los usuarios que inicien sesión nuevamente cada vez que accedan a esta aplicación, incluso si ya tienen una sesión de Logto.',
+    always_force_authn_tip:
+      'Cuando está habilitado, Logto siempre pide a los usuarios que inicien sesión nuevamente para esta aplicación. Cuando está deshabilitado, se reutiliza una sesión existente de Logto a menos que el proveedor de servicios solicite una autenticación nueva con ForceAuthn.',
+  },
   saml_encryption_config: {
     encrypt_assertion: 'Encriptar afirmación SAML',
     encrypt_assertion_description: 'Al habilitar esta opción, la afirmación SAML será encriptada.',
@@ -273,6 +335,7 @@ const application_details = {
     col_sp_claims: 'Nombre del valor de tu aplicación',
     add_button: 'Añadir otro',
   },
+  concurrent_device_limit,
 };
 
 export default Object.freeze(application_details);

@@ -11,6 +11,9 @@ import useCurrentTenantScopes from '@/hooks/use-current-tenant-scopes';
 import NotFound from '@/pages/NotFound';
 
 const TenantSettings = safeLazy(async () => import('@/pages/TenantSettings'));
+const OssTenantSettings = safeLazy(async () => import('@/pages/OssTenantSettings'));
+const OssTenantLicense = safeLazy(async () => import('@/pages/OssTenantSettings/License'));
+const OssTenantBasicSettings = safeLazy(async () => import('@/pages/OssTenantSettings/Settings'));
 const TenantBasicSettings = safeLazy(
   async () => import('@/pages/TenantSettings/TenantBasicSettings')
 );
@@ -25,8 +28,9 @@ const Members = safeLazy(async () => import('@/pages/TenantSettings/TenantMember
 const BillingHistory = safeLazy(async () => import('@/pages/TenantSettings/BillingHistory'));
 const Subscription = safeLazy(async () => import('@/pages/TenantSettings/Subscription'));
 const StorageSettings = safeLazy(async () => import('@/pages/TenantSettings/StorageSettings'));
+const OidcConfigs = safeLazy(async () => import('@/components/OidcConfigs'));
 
-export const useTenantSettings = () => {
+const useCloudTenantSettings = () => {
   const { isDevTenant } = useContext(TenantsContext);
   const {
     currentSubscription: { quotaScope },
@@ -60,7 +64,7 @@ export const useTenantSettings = () => {
           ],
         },
         { path: TenantSettingsTabs.Domains, element: <TenantDomainSettings /> },
-        !isCloud && [{ path: TenantSettingsTabs.Storage, element: <StorageSettings /> }],
+        { path: TenantSettingsTabs.OidcConfigs, element: <OidcConfigs /> },
         !isDevTenant &&
           canManageTenant && [
             { path: TenantSettingsTabs.Subscription, element: <Subscription /> },
@@ -78,3 +82,52 @@ export const useTenantSettings = () => {
 
   return tenantSettings;
 };
+
+const useOssTenantSettings = (): RouteObject => {
+  const {
+    access: { canRemoveMember },
+  } = useCurrentTenantScopes();
+
+  return useMemo(() => {
+    return {
+      path: 'tenant-settings',
+      element: <OssTenantSettings />,
+      children: [
+        {
+          index: true,
+          element: <Navigate replace to={TenantSettingsTabs.OidcConfigs} />,
+        },
+        // The route does not follow the async entitlement and requirement state,
+        // which only decide the tab link, so the page never turns into NotFound while in use.
+        {
+          path: TenantSettingsTabs.Settings,
+          element: <OssTenantBasicSettings />,
+        },
+        {
+          path: TenantSettingsTabs.OidcConfigs,
+          element: <OidcConfigs />,
+        },
+        {
+          path: TenantSettingsTabs.Storage,
+          element: <StorageSettings />,
+        },
+        {
+          path: `${TenantSettingsTabs.Members}/*`,
+          element: <TenantMembers />,
+          // Existing invitations remain manageable after the collaboration entitlement lapses.
+          children: [
+            { path: '*', element: <NotFound /> },
+            { index: true, element: <Members /> },
+            ...condArray(canRemoveMember && [{ path: 'invitations', element: <Invitations /> }]),
+          ],
+        },
+        {
+          path: TenantSettingsTabs.License,
+          element: <OssTenantLicense />,
+        },
+      ],
+    };
+  }, [canRemoveMember]);
+};
+
+export const useTenantSettings = isCloud ? useCloudTenantSettings : useOssTenantSettings;

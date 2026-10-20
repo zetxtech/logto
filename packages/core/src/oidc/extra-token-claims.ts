@@ -1,18 +1,17 @@
-import { jsonObjectGuard } from '@logto/connector-kit';
+import { appInsights } from '@logto/app-insights/node';
 import {
+  type Json,
   LogtoJwtTokenKey,
   LogtoJwtTokenKeyType,
   LogResult,
   jwtCustomizer as jwtCustomizerLog,
   type CustomJwtFetcher,
   GrantType,
-  CustomJwtErrorCode,
-  jwtCustomizerUserContextGuard,
   jwtCustomizerUserInteractionContextGuard,
 } from '@logto/schemas';
-import { generateStandardId } from '@logto/shared';
 import { conditional, trySafe } from '@silverhand/essentials';
 import { ResponseError } from '@withtyped/client';
+import type { i18n } from 'i18next';
 import {
   type AccessToken,
   errors,
@@ -22,16 +21,37 @@ import {
 import { z } from 'zod';
 
 import { EnvSet } from '#src/env-set/index.js';
-import { type CloudConnectionLibrary } from '#src/libraries/cloud-connection.js';
 import { JwtCustomizerLibrary } from '#src/libraries/jwt-customizer.js';
 import { type LogtoConfigLibrary } from '#src/libraries/logto-config.js';
-import { LogEntry } from '#src/middleware/koa-audit-log.js';
+import { type LogEntry, type WithLogContext } from '#src/middleware/koa-audit-log.js';
 import type Libraries from '#src/tenants/Libraries.js';
 import type Queries from '#src/tenants/Queries.js';
+import { isAccessDeniedError, parseCustomJwtResponseError } from '#src/utils/custom-jwt/index.js';
+import { i18next } from '#src/utils/i18n.js';
+import { buildAppInsightsTelemetry } from '#src/utils/request.js';
 
-import { parseCustomJwtResponseError } from '../utils/custom-jwt/index.js';
-
+import { getClientIdentifierPayload, shouldTreatAsCimdClient } from './cimd/index.js';
 import { tokenExchangeActGuard } from './grants/token-exchange/types.js';
+
+const hasI18n = (ctx: KoaContextWithOIDC): ctx is KoaContextWithOIDC & { i18n: i18n } =>
+  'i18n' in ctx;
+
+const formatJwtCustomizerInvalidRequestDescription = (ctx: KoaContextWithOIDC, message: string) => {
+  const requestI18n = hasI18n(ctx) ? ctx.i18n : i18next;
+
+  return String(
+    requestI18n.t('errors:oidc.custom_claims_script_error', {
+      error_description: message,
+      interpolation: {
+        escapeValue: false,
+      },
+    })
+  );
+};
+
+const throwJwtCustomizerInvalidRequest = (ctx: KoaContextWithOIDC, message: string): never => {
+  throw new errors.InvalidRequest(formatJwtCustomizerInvalidRequestDescription(ctx, message));
+};
 
 /**
  * For organization API resource feature, add extra token claim `organization_id` to the
@@ -123,38 +143,45 @@ const getInteractionLastSubmission = async (
   return interactionData.data;
 };
 
-const removeUndefinedDeep = (value: unknown): unknown => {
-  if (Array.isArray(value)) {
-    return value.map((item) => removeUndefinedDeep(item)).filter((item) => item !== undefined);
+/**
+ * Safely retrieves the associated subject token for a given access token.
+ *
+ * - Only processes tokens issued via the Token Exchange grant type.
+ * - Safely parses the `extra` field of the access token to extract the `subjectTokenId`.
+ * - Fetches the subject token if the `subjectTokenId` is present and valid.
+ */
+const getAssociatedSubjectToken = async (queries: Queries, token: AccessToken) => {
+  if (token.gty !== GrantType.TokenExchange) {
+    return;
   }
 
-  if (value && typeof value === 'object') {
-    return Object.fromEntries(
-      Object.entries(value)
-        .filter(([, item]) => item !== undefined)
-        .map(([key, item]) => [key, removeUndefinedDeep(item)])
-    );
+  const tokenExtraResult = z
+    .object({
+      subjectTokenId: z.string(),
+    })
+    .safeParse(token.extra);
+
+  if (!tokenExtraResult.success) {
+    return;
   }
 
-  return value;
+  return queries.subjectTokens.findSubjectToken(tokenExtraResult.data.subjectTokenId);
 };
 
 /* eslint-disable complexity */
 export const getExtraTokenClaimsForJwtCustomization = async (
-  ctx: KoaContextWithOIDC,
+  ctx: KoaContextWithOIDC & WithLogContext,
   token: unknown,
   {
     envSet,
     queries,
     libraries,
     logtoConfigs,
-    cloudConnection,
   }: {
     envSet: EnvSet;
     queries: Queries;
     libraries: Libraries;
     logtoConfigs: LogtoConfigLibrary;
-    cloudConnection: CloudConnectionLibrary;
   }
 ): Promise<UnknownObject | undefined> => {
   // Narrow down the token type to `AccessToken` and `ClientCredentials`.
@@ -165,105 +192,120 @@ export const getExtraTokenClaimsForJwtCustomization = async (
     return;
   }
 
-  const isTokenClientCredentials = token instanceof ctx.oidc.provider.ClientCredentials;
+  const isClientCredentialsToken = token instanceof ctx.oidc.provider.ClientCredentials;
+
+  const customTokenClaimsLogEntries = new Set<LogEntry>();
+  /**
+   * It is by design to use `trySafe` here to catch the error but not log it since we do not
+   * want to insert an error log every time the OIDC provider issues a token when the JWT
+   * customizer is not configured.
+   */
+  const { script, environmentVariables, blockIssuanceOnError } =
+    (await trySafe(
+      logtoConfigs.getJwtCustomizer(
+        isClientCredentialsToken ? LogtoJwtTokenKey.ClientCredentials : LogtoJwtTokenKey.AccessToken
+      )
+    )) ?? {};
+
+  if (!script) {
+    return;
+  }
+
+  const shouldBlockIssuanceOnError =
+    EnvSet.values.isDevFeaturesEnabled && Boolean(blockIssuanceOnError);
+  const defaultJwtCustomizerErrorMessage = 'Failed to customize token claims';
 
   try {
-    /**
-     * It is by design to use `trySafe` here to catch the error but not log it since we do not
-     * want to insert an error log every time the OIDC provider issues a token when the JWT
-     * customizer is not configured.
-     */
-    const { script, environmentVariables } =
-      (await trySafe(
-        logtoConfigs.getJwtCustomizer(
-          isTokenClientCredentials
-            ? LogtoJwtTokenKey.ClientCredentials
-            : LogtoJwtTokenKey.AccessToken
-        )
-      )) ?? {};
-
-    if (!script) {
-      return;
-    }
-
-    const pickedFields = isTokenClientCredentials
+    // Pick only the fields that will be included in the token payload based on the token type.
+    const pickedFields = isClientCredentialsToken
       ? ctx.oidc.provider.ClientCredentials.IN_PAYLOAD
       : ctx.oidc.provider.AccessToken.IN_PAYLOAD;
-    const readOnlyToken = Object.fromEntries(
+
+    const originalTokenPayload = Object.fromEntries(
       pickedFields
         .filter((field) => Reflect.get(token, field) !== undefined)
         .map((field) => [field, Reflect.get(token, field)])
     );
 
-    // We pass context to the cloud API only when it is a user's access token.
+    // Fetch user info context for user access token.
     const logtoUserInfo = conditional(
-      !isTokenClientCredentials &&
+      !isClientCredentialsToken &&
         token.accountId &&
         (await libraries.jwtCustomizers.getUserContext(token.accountId))
     );
 
-    const interactionContext = isTokenClientCredentials
-      ? undefined
-      : await getInteractionLastSubmission(queries, token);
-
-    const applicationId = ctx.oidc.client?.clientId;
-    const logtoApplicationInfo = conditional(
-      !isTokenClientCredentials &&
-        applicationId &&
-        (await trySafe(async () => queries.applications.findApplicationById(applicationId)))
+    // Fetch user interaction context for user access token.
+    const interactionContext = conditional(
+      !isClientCredentialsToken && (await getInteractionLastSubmission(queries, token))
     );
 
-    const userContextResult = jwtCustomizerUserContextGuard.safeParse(logtoUserInfo);
-    const sanitizedUserContext = removeUndefinedDeep(
-      userContextResult.success ? userContextResult.data : undefined
+    // Safely retrieve the associated subject token for user access token (Token Exchange grant type only).
+    const subjectToken = conditional(
+      !isClientCredentialsToken && (await getAssociatedSubjectToken(queries, token))
     );
-    const userJsonResult = jsonObjectGuard.safeParse(sanitizedUserContext);
-    const userContext = userJsonResult.success ? userJsonResult.data : {};
 
-    const applicationCustomDataJsonResult = logtoApplicationInfo
-      ? jsonObjectGuard.safeParse(removeUndefinedDeep(logtoApplicationInfo.customData))
-      : undefined;
+    const clientId = token.clientId ?? ctx.oidc.client?.clientId;
+    /**
+     * CIMD clients are unregistered, so there is no application context to expose and the
+     * identifier URL must never be used to query the applications table.
+     */
+    const applicationContext = conditional(
+      clientId &&
+        !shouldTreatAsCimdClient(envSet, clientId) &&
+        (await libraries.jwtCustomizers.getApplicationContext(envSet.tenantId, clientId))
+    );
 
-    const applicationCustomData = applicationCustomDataJsonResult?.success
-      ? applicationCustomDataJsonResult.data
-      : undefined;
+    // For organization (API resource) tokens, expose the target organization so the customizer
+    // can attach per-org claims. The `organization_id` claim itself is added afterwards in
+    // `getExtraTokenClaimsForOrganizationApiResource`, so it is not visible on `token` here.
+    const organizationId =
+      typeof ctx.oidc.params?.organization_id === 'string'
+        ? ctx.oidc.params.organization_id
+        : undefined;
+    const organizationContext = conditional(
+      !isClientCredentialsToken &&
+        organizationId &&
+        (await libraries.jwtCustomizers.getOrganizationContext(organizationId))
+    );
 
-    const subjectTokenResult = z
-      .object({
-        subjectTokenId: z.string(),
-      })
-      .safeParse(token.extra);
-    const subjectToken =
-      isTokenClientCredentials || token.gty !== GrantType.TokenExchange
-        ? undefined
-        : subjectTokenResult.success
-          ? await queries.subjectTokens.findSubjectToken(subjectTokenResult.data.subjectTokenId)
-          : undefined;
+    const logEntry = ctx.createLog(
+      `${jwtCustomizerLog.prefix}.${
+        isClientCredentialsToken
+          ? jwtCustomizerLog.Type.ClientCredentials
+          : jwtCustomizerLog.Type.AccessToken
+      }`
+    );
+
+    customTokenClaimsLogEntries.add(logEntry);
+
+    logEntry.append({
+      sessionId: ctx.oidc.session?.uid,
+      ...getClientIdentifierPayload(ctx.oidc.client?.clientId),
+      ...conditional(logtoUserInfo && { userId: logtoUserInfo.id }),
+      tenantId: envSet.tenantId,
+    });
 
     const payload: CustomJwtFetcher = {
       script,
       environmentVariables,
-      token: readOnlyToken,
-      ...(isTokenClientCredentials
-        ? { tokenType: LogtoJwtTokenKeyType.ClientCredentials }
-        : {
-            tokenType: LogtoJwtTokenKeyType.AccessToken,
-            // Note (LOG-8555): the `UserProfile` type may include undefined fields and can not be directly assigned to `Json` type.
-            // `context` parameter is only eligible for user's access token for now.
+      token: originalTokenPayload,
+      ...(isClientCredentialsToken
+        ? {
+            tokenType: LogtoJwtTokenKeyType.ClientCredentials,
             context: {
-              user: userContext,
               ...conditional(
-                logtoApplicationInfo && {
-                  application: {
-                    id: logtoApplicationInfo.id,
-                    ...conditional(
-                      applicationCustomData && {
-                        customData: applicationCustomData,
-                      }
-                    ),
-                  },
+                applicationContext && {
+                  application: applicationContext,
                 }
               ),
+            },
+          }
+        : {
+            tokenType: LogtoJwtTokenKeyType.AccessToken,
+            // TODO (LOG-8555): the newly added `UserProfile` type includes undefined fields and can not be directly assigned to `Json` type. And the `undefined` fields should be removed by zod guard.
+            context: {
+              // eslint-disable-next-line no-restricted-syntax -- The user context guard validates serializable fields before script execution.
+              user: logtoUserInfo as Record<string, Json>,
               ...conditional(
                 subjectToken && {
                   grant: {
@@ -277,51 +319,71 @@ export const getExtraTokenClaimsForJwtCustomization = async (
                   interaction: interactionContext,
                 }
               ),
+              ...conditional(
+                applicationContext && {
+                  application: applicationContext,
+                }
+              ),
+              ...conditional(
+                organizationContext && {
+                  organization: organizationContext,
+                }
+              ),
             },
           }),
     };
 
-    if (EnvSet.values.isCloud) {
-      const client = await cloudConnection.getClient();
-      return await client.post(`/api/services/custom-jwt`, {
-        body: payload,
-        search: {},
+    // DOT not log custom script and environment variables for security reason.
+    const { script: _script, environmentVariables: _environmentVariables, ...logPayload } = payload;
+    logEntry.append({
+      payload: logPayload,
+    });
+
+    const result = EnvSet.values.isCloud
+      ? await libraries.jwtCustomizers.runScriptRemotely(payload)
+      : await JwtCustomizerLibrary.runScriptLocally(payload, envSet.tenantId);
+
+    ctx.prependAllLogEntries({ customTokenClaims: result });
+
+    return result;
+  } catch (error: unknown) {
+    void appInsights.trackException(error, buildAppInsightsTelemetry(ctx));
+
+    for (const logEntry of customTokenClaimsLogEntries) {
+      logEntry.append({
+        result: LogResult.Error,
       });
     }
-    return await JwtCustomizerLibrary.runScriptInLocalVm(payload);
-  } catch (error: unknown) {
-    const entry = new LogEntry(
-      `${jwtCustomizerLog.prefix}.${
-        isTokenClientCredentials
-          ? jwtCustomizerLog.Type.ClientCredentials
-          : jwtCustomizerLog.Type.AccessToken
-      }`
-    );
 
-    entry.append({
-      result: LogResult.Error,
-      error: { message: String(error) },
-    });
-
-    const { payload } = entry;
-
-    await queries.logs.insertLog({
-      id: generateStandardId(),
-      key: payload.key,
-      payload: {
-        ...payload,
-        tenantId: envSet.tenantId,
-        token,
-      },
-    });
-
-    // If the error is an instance of `ResponseError`, we need to parse the customJwtError body to get the error code.
     if (error instanceof ResponseError) {
-      const customJwtError = await trySafe(async () => parseCustomJwtResponseError(error));
+      const errorResponse = await trySafe(async () => parseCustomJwtResponseError(error));
+      ctx.prependAllLogEntries({ customJwtError: errorResponse });
 
-      if (customJwtError?.code === CustomJwtErrorCode.AccessDenied) {
-        throw new errors.AccessDenied(customJwtError.message);
+      // Deny the token exchange request if access is denied by the custom JWT script.
+      if (errorResponse && isAccessDeniedError(errorResponse.error)) {
+        throw new errors.AccessDenied(errorResponse.message);
       }
+
+      if (shouldBlockIssuanceOnError) {
+        throwJwtCustomizerInvalidRequest(
+          ctx,
+          typeof errorResponse?.message === 'string'
+            ? errorResponse.message
+            : defaultJwtCustomizerErrorMessage
+        );
+      }
+
+      return;
+    }
+
+    const stringifiedError = String(error);
+    ctx.prependAllLogEntries({ customJwtError: stringifiedError });
+
+    if (shouldBlockIssuanceOnError) {
+      throwJwtCustomizerInvalidRequest(
+        ctx,
+        error instanceof Error && error.message ? error.message : defaultJwtCustomizerErrorMessage
+      );
     }
   }
 };

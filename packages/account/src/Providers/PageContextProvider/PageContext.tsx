@@ -1,13 +1,16 @@
-import type { SignInExperienceResponse } from '@experience/shared/types';
+import type { SignInExperienceResponse, Platform } from '@experience/shared/types';
 import { Theme, type AccountCenter, type UserProfileResponse } from '@logto/schemas';
 import { createContext } from 'react';
+import { isMobile } from 'react-device-detect';
 
 // eslint-disable-next-line @typescript-eslint/no-empty-function
 const noop = () => {};
+const noopAsync = async (): Promise<void> => undefined;
 
 export type PageContextType = {
   theme: Theme;
   toast: string;
+  platform: Platform;
   setTheme: React.Dispatch<React.SetStateAction<Theme>>;
   setToast: React.Dispatch<React.SetStateAction<string>>;
   experienceSettings?: SignInExperienceResponse;
@@ -15,8 +18,9 @@ export type PageContextType = {
   accountCenterSettings?: AccountCenter;
   setAccountCenterSettings: React.Dispatch<React.SetStateAction<AccountCenter | undefined>>;
   userInfo?: Partial<UserProfileResponse>;
-  setUserInfo: React.Dispatch<React.SetStateAction<Partial<UserProfileResponse> | undefined>>;
+  refreshUserInfo: () => Promise<void>;
   userInfoError?: Error;
+  isLoadingUserInfo: boolean;
   verificationId?: string;
   setVerificationId: (verificationId?: string, expiresAt?: string) => void;
   isLoadingExperience: boolean;
@@ -26,6 +30,7 @@ export type PageContextType = {
 const PageContext = createContext<PageContextType>({
   theme: Theme.Light,
   toast: '',
+  platform: isMobile ? 'mobile' : 'web',
   setTheme: noop,
   setToast: noop,
   experienceSettings: undefined,
@@ -33,8 +38,9 @@ const PageContext = createContext<PageContextType>({
   accountCenterSettings: undefined,
   setAccountCenterSettings: noop,
   userInfo: undefined,
-  setUserInfo: noop,
+  refreshUserInfo: noopAsync,
   userInfoError: undefined,
+  isLoadingUserInfo: false,
   verificationId: undefined,
   setVerificationId: noop,
   isLoadingExperience: false,

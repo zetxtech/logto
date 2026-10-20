@@ -18,6 +18,10 @@ const mfa = {
   verify_phone_verification_code_description: 'Telefonunuza gönderilen kodu girin',
   send_to_email: '{{identifier}} adresine gönder',
   send_to_phone: '{{identifier}} adresine gönder',
+  onboarding: '2 aşamalı doğrulamayı aç',
+  onboarding_description:
+    'Hesabınızı 2 aşamalı doğrulama ile koruyun. Bir veya daha fazla yöntem seçin: Geçiş anahtarı, kimlik doğrulama uygulaması (OTP), SMS doğrulama kodu veya yedek kodlar.',
+  enable_mfa: '2 aşamalı doğrulamayı etkinleştir',
   add_mfa_factors: '2 aşamalı doğrulamayı ekle',
   add_mfa_description:
     'İki faktörlü doğrulama etkinleştirildi. Güvenli oturum açmak için ikinci doğrulama yönteminizi seçin.',
@@ -27,6 +31,7 @@ const mfa = {
   verify_mfa_description:
     'Bu hesap için 2 aşamalı doğrulama etkinleştirildi. Lütfen kimliğinizi doğrulamak için ikinci yolu seçin.',
   add_authenticator_app: 'Authenticator uygulaması ekle',
+  replace_authenticator_app: 'Authenticator uygulamasını değiştir',
   step: 'Adım {{step, number}}: {{content}}',
   scan_qr_code: 'Bu QR kodunu tarayın',
   scan_qr_code_description:
@@ -52,6 +57,8 @@ const mfa = {
   save_backup_code_description:
     'Başka bir yöntemle 2 aşamalı doğrulama sırasında sorun yaşarsanız bu yedek kodlardan birini kullanabilirsiniz. Her kod sadece bir kez kullanılabilir.',
   backup_code_hint: 'Onları kopyalayın ve güvenli bir yerde sakladığınızdan emin olun.',
+  new_backup_codes_generated:
+    'Yeni yedek kodlar eski kodlarınızın yerini aldı. Onları mümkün olan en kısa sürede güvenli bir yere kaydedin.',
   enter_a_backup_code: 'Bir yedek kod girin',
   enter_backup_code_description:
     'İlk olarak 2 aşamalı doğrulama etkinleştirildiğinde kaydettiğiniz yedek kodu girin.',
@@ -62,6 +69,14 @@ const mfa = {
   verify_via_passkey: 'Anahtar ile doğrula',
   verify_via_passkey_description:
     'Anahtar kullanarak cihaz parolanız veya biyometri ile doğrulama, QR kodunu tarama veya YubiKey gibi USB güvenlik anahtarı kullanma.',
+  trust_this_device_title: 'Bu cihaza güven',
+  trust_this_device_description:
+    'Bu cihazda gelecekteki oturum açma işlemlerinde MFA doğrulamasını atlayabilirsiniz.',
+  trust_this_device_one: 'Bu cihaza {{count}} gün boyunca güven',
+  trust_this_device_two: 'Bu cihaza {{count}} gün boyunca güven',
+  trust_this_device_few: 'Bu cihaza {{count}} gün boyunca güven',
+  trust_this_device_many: 'Bu cihaza {{count}} gün boyunca güven',
+  trust_this_device_other: 'Bu cihaza {{count}} gün boyunca güven',
   secret_key_copied: 'Gizli anahtar kopyalandı.',
   backup_code_copied: 'Yedek kod kopyalandı.',
   webauthn_not_ready: 'WebAuthn henüz hazır değil. Lütfen daha sonra tekrar deneyin.',

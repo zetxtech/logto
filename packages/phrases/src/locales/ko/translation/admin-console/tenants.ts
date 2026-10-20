@@ -1,23 +1,71 @@
 const tenants = {
   title: '설정',
   description: '테넌트 설정을 효율적으로 관리하고 도메인을 사용자 정의합니다.',
+  oss_description: '계정 보안을 위해 여기에서 계정 설정을 변경하고 개인 정보를 관리하세요.',
   tabs: {
     settings: '설정',
     members: '멤버',
     domains: '도메인',
+    oidc_configs: 'OIDC 구성',
     subscription: '구독 및 청구',
     billing_history: '청구 내역',
+    license: '라이선스',
+  },
+  license: {
+    purchase_title: '셀프 호스팅 요금제',
+    purchase_description:
+      '셀프 호스팅 프로 및 엔터프라이즈 요금제는 Logto 브랜딩 숨기기, 자체 UI 사용, 콘솔 공동 관리, 무제한 SAML 애플리케이션 등 유료 기능을 내 인스턴스에서 사용할 수 있게 합니다. 요금제를 구매하고 라이선스 키를 받아보세요.',
+    purchase_button: '셀프 호스팅 요금제 보기',
+    install_title: '라이선스 설치',
+    install_description: '셀프 호스팅 요금제를 구매한 후 받은 라이선스 키를 붙여넣으세요.',
+    install_button: '라이선스 설치',
+    key_field: '라이선스 키',
+    key_field_description:
+      '키는 내 인스턴스에서 검증되며 외부로 전송되지 않습니다. 가지고 있는 키가 만료되었다면 Logto에 문의하여 새 키를 받으세요.',
+    key_placeholder: '여기에 라이선스 키를 붙여넣으세요',
+    installed_toast: '라이선스를 설치했습니다.',
+    details_title: '라이선스',
+    details_description: '이 인스턴스에 설치된 라이선스와 그 권한입니다.',
+    plan_field: '요금제',
+    environment_field: '환경',
+    environment_production: '프로덕션',
+    environment_non_production: '비프로덕션',
+    expires_at_field: '만료일',
+    installed_at_field: '설치일',
+    last_refreshed_at_field: '마지막 새로 고침 시간',
+    grace_ends_at_field: '유예 기간 종료일',
+    refresh_expired_description:
+      '라이선스 키가 {{expiresAt}}에 만료되었습니다. Logto가 갱신을 시도하는 동안 라이선스 기능은 {{graceEndsAt}}까지 계속 사용할 수 있습니다.',
+    refresh_refused_description:
+      '라이선스가 {{reason}} 상태이므로 라이선스 갱신이 거부되었습니다. 라이선스 기능은 {{graceEndsAt}}까지 계속 사용할 수 있습니다.',
+    refusal_reason_canceled: '취소됨',
+    refusal_reason_unpaid: '미납',
+    refusal_reason_expired: '만료됨',
+    refusal_reason_revoked: '취소됨',
+    refusal_reason_unknown: '사용할 수 없음',
+    grace_expired_description:
+      '라이선스 유예 기간이 {{graceEndsAt}}에 끝났습니다. 이 배포는 OSS 기본값으로 되돌아갔습니다. Logto에 문의하여 새 라이선스 키를 받고 다시 설치하세요.',
+    get_fresh_key_button: '새 라이선스 키 받기',
+    replace_button: '라이선스 교체',
+  },
+  members: {
+    card_title: 'Logto Cloud로 테넌트를 더 안전하게 관리하세요',
+    card_description:
+      '하나의 관리자 계정을 공유하지 않고도 테넌트에 관리자나 협업자를 추가할 수 있습니다.',
+    card_action: 'Logto Cloud 살펴보기',
+    self_hosted_card_title: '셀프 호스팅 플랜으로 테넌트를 더 안전하게 관리하세요',
+    self_hosted_card_description:
+      '하나의 관리자 계정을 공유하지 않고도 테넌트에 관리자나 협업자를 추가할 수 있습니다.',
+    self_hosted_card_action: '셀프 호스팅 플랜 살펴보기',
   },
   settings: {
     title: '설정',
     description: '테넌트 이름 설정 및 호스팅된 데이터 영역 및 테넌트 유형을 확인합니다.',
     tenant_id: '테넌트 ID',
     tenant_name: '테넌트 이름',
-    /** UNTRANSLATED */
-    tenant_instance: 'Select your instance',
-    /** UNTRANSLATED */
+    tenant_instance: '인스턴스를 선택하세요',
     tenant_instance_description:
-      'Select where your tenant will be hosted. Choose Logto Cloud for public shared infrastructure, or a private instance for dedicated resources.',
+      '테넌트가 호스팅될 위치를 선택하세요. 공용 공유 인프라를 위해 Logto Cloud 를 선택하거나, 전용 리소스를 위한 개별 인스턴스를 선택하세요.',
     tenant_region: '데이터 호스팅 영역',
     tenant_region_description:
       '테넌트 리소스 (사용자, 앱 등) 가 호스팅되는 물리적 위치입니다. 생성 후에는 변경할 수 없습니다.',
@@ -30,6 +78,21 @@ const tenants = {
     production_description:
       '최종 사용자가 사용하는 앱을 위한 것으로 유료 구독이 필요할 수 있습니다.',
     tenant_info_saved: '테넌트 정보가 성공적으로 저장되었습니다.',
+    tenant_mfa: '다단계 인증',
+    tenant_mfa_description: '이 테넌트에 접근하려면 구성원이 다단계 인증을 설정해야 합니다.',
+    oss_description: '이 인스턴스에서 구성원이 콘솔에 접근하는 방식을 관리합니다.',
+    tenant_mfa_confirm_title: '모든 구성원에게 MFA를 요구하시겠습니까?',
+    tenant_mfa_confirm_description:
+      '다음 구성원은 아직 MFA를 설정하지 않았습니다. 로그인 상태는 유지되며, 다음 로그인 시 설정하라는 요청을 받게 됩니다:',
+    tenant_mfa_confirm_self:
+      '회원님도 아직 MFA를 설정하지 않았습니다. 다음 로그인 전에 계정 설정에서 설정하세요.',
+    tenant_mfa_confirm_button: 'MFA 요구',
+    tenant_mfa_setup_required:
+      '이 테넌트는 다단계 인증을 요구합니다. 지금 설정하지 않으면 다음 로그인 시 설정하라는 요청을 받게 됩니다.',
+    tenant_mfa_setup_action: 'MFA 설정',
+    enterprise_sso: '엔터프라이즈 SSO',
+    enterprise_sso_description:
+      '유료 플랜에서 사용 가능합니다. 엔터프라이즈 SSO를 활성화하여 모든 구성원이 조직의 ID 공급자를 사용하여 Logto Cloud 콘솔에 로그인할 수 있도록 하려면 문의해 주세요.',
   },
   full_env_tag: {
     development: '개발',
@@ -52,6 +115,7 @@ const tenants = {
   create_modal: {
     title: '테넌트 만들기',
     subtitle: '분리된 리소스와 사용자를 가지는 새 테넌트를 만듭니다.',
+    tenant_id: '테넌트 ID',
     tenant_usage_purpose: '이 테넌트를 사용하는 목적은 무엇입니까?',
     development_description:
       '테스트 용으로만 사용하고 프로덕션에서 사용하지 마십시오. 구독이 필요하지 않습니다.',
@@ -65,6 +129,11 @@ const tenants = {
     tenant_created: '테넌트가 성공적으로 생성되었습니다.',
     invitation_failed: '초대 전송에 실패했습니다. 나중에 설정 -> 멤버에서 다시 시도하십시오.',
     tenant_type_description: '생성 후에는 변경할 수 없습니다.',
+    tenant_id_invalid:
+      '테넌트 ID는 소문자, 숫자, 하이픈만 포함할 수 있으며 {{max}}자를 초과할 수 없습니다.',
+    tenant_id_placeholder: '테넌트 ID',
+    tenant_id_tip:
+      '테넌트 ID를 사용자 정의합니다. 비워두면 Logto가 기본 ID를 생성합니다. 테넌트 ID는 생성 후 변경할 수 없습니다.',
   },
   dev_tenant_migration: {
     title: '사용자 정의 테넌트로 전환하여 Pro 기능을 무료로 이용할 수 있습니다!',

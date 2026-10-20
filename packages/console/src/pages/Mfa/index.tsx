@@ -34,9 +34,16 @@ function Mfa() {
       {data && (
         <MfaForm
           data={data.mfa}
+          adaptiveMfa={data.adaptiveMfa}
+          trustedDevice={data.trustedDevice}
           signInMethods={data.signIn.methods}
-          onMfaUpdated={(mfa) => {
-            void mutate({ ...data, mfa });
+          onMfaUpdated={(mfa, adaptiveMfa, trustedDevice) => {
+            void mutate({
+              ...data,
+              mfa,
+              adaptiveMfa: adaptiveMfa ?? data.adaptiveMfa,
+              ...(trustedDevice && { trustedDevice }),
+            });
           }}
         />
       )}

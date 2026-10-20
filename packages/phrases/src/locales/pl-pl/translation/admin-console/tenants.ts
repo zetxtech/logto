@@ -1,12 +1,63 @@
 const tenants = {
   title: 'Ustawienia',
   description: 'Skuteczne zarządzanie ustawieniami najemcy i dostosowywanie domeny.',
+  oss_description:
+    'Zmień tutaj ustawienia konta i zarządzaj swoimi danymi osobowymi, aby zapewnić bezpieczeństwo konta.',
   tabs: {
     settings: 'Ustawienia',
     members: 'Członkowie',
     domains: 'Domeny',
+    oidc_configs: 'Konfiguracje OIDC',
     subscription: 'Plan i rozliczenia',
     billing_history: 'Historia rozliczeń',
+    license: 'Licencja',
+  },
+  license: {
+    purchase_title: 'PLANY SELF-HOSTED',
+    purchase_description:
+      'Plany Pro i Przedsiębiorstwo self-hosted odblokowują płatne funkcje na Twojej instancji, takie jak ukrycie marki Logto, własny interfejs, współpraca w konsoli oraz nieograniczona liczba aplikacji SAML. Kup plan, aby otrzymać klucz licencyjny.',
+    purchase_button: 'Zobacz plany self-hosted',
+    install_title: 'INSTALACJA LICENCJI',
+    install_description: 'Wklej klucz licencyjny otrzymany po zakupie planu self-hosted.',
+    install_button: 'Zainstaluj licencję',
+    key_field: 'Klucz licencyjny',
+    key_field_description:
+      'Klucz jest weryfikowany na Twojej instancji i nigdy jej nie opuszcza. Jeśli Twój klucz wygasł, skontaktuj się z Logto, aby otrzymać nowy.',
+    key_placeholder: 'Wklej tutaj swój klucz licencyjny',
+    installed_toast: 'Licencja została zainstalowana.',
+    details_title: 'LICENCJA',
+    details_description: 'Licencja zainstalowana na tej instancji i zakres, jaki przyznaje.',
+    plan_field: 'Plan',
+    environment_field: 'Środowisko',
+    environment_production: 'Produkcyjne',
+    environment_non_production: 'Nieprodukcyjne',
+    expires_at_field: 'Wygasa',
+    installed_at_field: 'Zainstalowano',
+    last_refreshed_at_field: 'Ostatnio odświeżono',
+    grace_ends_at_field: 'Okres karencji kończy się',
+    refresh_expired_description:
+      'Klucz licencyjny wygasł {{expiresAt}}. Funkcje objęte licencją pozostaną dostępne do {{graceEndsAt}}, gdy Logto będzie próbować go odświeżyć.',
+    refresh_refused_description:
+      'Odświeżenie licencji odrzucono, ponieważ licencja jest {{reason}}. Funkcje objęte licencją pozostaną dostępne do {{graceEndsAt}}.',
+    refusal_reason_canceled: 'anulowana',
+    refusal_reason_unpaid: 'nieopłacona',
+    refusal_reason_expired: 'wygasła',
+    refusal_reason_revoked: 'unieważniona',
+    refusal_reason_unknown: 'niedostępna',
+    grace_expired_description:
+      'Okres karencji licencji zakończył się {{graceEndsAt}}. To wdrożenie wróciło do domyślnych ustawień OSS. Skontaktuj się z Logto, aby otrzymać nowy klucz licencyjny, i zainstaluj go ponownie.',
+    get_fresh_key_button: 'Pobierz nowy klucz licencyjny',
+    replace_button: 'Zmień licencję',
+  },
+  members: {
+    card_title: 'Zarządzaj tenantami bezpieczniej dzięki Logto Cloud',
+    card_description:
+      'Dodawaj administratorów lub współpracowników do swojego tenantu bez współdzielenia jednego konta administratora.',
+    card_action: 'Poznaj Logto Cloud',
+    self_hosted_card_title: 'Zarządzaj tenantami bezpieczniej dzięki planom self-hosted',
+    self_hosted_card_description:
+      'Dodawaj administratorów lub współpracowników do swojego tenantu bez współdzielenia jednego konta administratora.',
+    self_hosted_card_action: 'Poznaj plany self-hosted',
   },
   settings: {
     title: 'USTAWIENIA',
@@ -14,11 +65,9 @@ const tenants = {
       'Ustaw nazwę najemcy i wyświetl informacje o regionie hostowania danych oraz typie najemcy.',
     tenant_id: 'ID Najemcy',
     tenant_name: 'Nazwa Najemcy',
-    /** UNTRANSLATED */
-    tenant_instance: 'Select your instance',
-    /** UNTRANSLATED */
+    tenant_instance: 'Wybierz swoją instancję',
     tenant_instance_description:
-      'Select where your tenant will be hosted. Choose Logto Cloud for public shared infrastructure, or a private instance for dedicated resources.',
+      'Wybierz, gdzie będzie hostowany twój najemca. Wybierz Logto Cloud dla publicznej, współdzielonej infrastruktury, lub prywatną instancję dla dedykowanych zasobów.',
     tenant_region: 'Region hostowania danych',
     tenant_region_description:
       'Fizyczna lokalizacja, w której hostowane są zasoby twojego najemcy (użytkownicy, aplikacje itp.). Tego nie można zmienić po utworzeniu.',
@@ -32,6 +81,23 @@ const tenants = {
     production_description:
       'Przeznaczony dla aplikacji używanych przez użytkowników końcowych i może wymagać płatnej subskrypcji.',
     tenant_info_saved: 'Informacje o najemcy zostały pomyślnie zapisane.',
+    tenant_mfa: 'Uwierzytelnianie wieloskładnikowe',
+    tenant_mfa_description:
+      'Wymagaj od członków skonfigurowania uwierzytelniania wieloskładnikowego, aby uzyskać dostęp do tego najemcy.',
+    oss_description:
+      'Zarządzaj sposobem, w jaki członkowie uzyskują dostęp do Konsoli na tej instancji.',
+    tenant_mfa_confirm_title: 'Wymagać MFA od wszystkich członków?',
+    tenant_mfa_confirm_description:
+      'Ci członkowie nie skonfigurowali jeszcze MFA. Pozostaną zalogowani i zostaną poproszeni o jego skonfigurowanie przy następnym logowaniu:',
+    tenant_mfa_confirm_self:
+      'Ty również nie skonfigurowałeś MFA. Skonfiguruj je w ustawieniach konta przed następnym logowaniem.',
+    tenant_mfa_confirm_button: 'Wymagaj MFA',
+    tenant_mfa_setup_required:
+      'Ten najemca wymaga uwierzytelniania wieloskładnikowego. Skonfiguruj je teraz, w przeciwnym razie zostaniesz o to poproszony przy następnym logowaniu.',
+    tenant_mfa_setup_action: 'Skonfiguruj MFA',
+    enterprise_sso: 'Enterprise SSO',
+    enterprise_sso_description:
+      'Dostępne w płatnych planach. Skontaktuj się z nami, aby włączyć Enterprise SSO, dzięki czemu wszyscy członkowie będą mogli logować się do konsoli Logto Cloud za pomocą dostawcy tożsamości Twojej organizacji.',
   },
   full_env_tag: {
     development: 'Development',
@@ -55,6 +121,7 @@ const tenants = {
   create_modal: {
     title: 'Utwórz nowego najemcę',
     subtitle: 'Utwórz nowego najemcę z izolowanymi zasobami i użytkownikami.',
+    tenant_id: 'ID Najemcy',
     tenant_usage_purpose: 'Co chcesz zrobić z tym najemcą?',
     development_description:
       'Wyłącznie do testów i nie powinien być używany w produkcji. Nie jest wymagana subskrypcja.',
@@ -71,6 +138,11 @@ const tenants = {
     invitation_failed:
       'Niektóre zaproszenia nie udało się wysłać. Spróbuj ponownie później w Ustawienia -> Członkowie.',
     tenant_type_description: 'Tego nie można zmienić po utworzeniu.',
+    tenant_id_invalid:
+      'Identyfikator najemcy może zawierać tylko małe litery, cyfry i myślniki oraz nie może przekraczać {{max}} znaków.',
+    tenant_id_placeholder: 'Identyfikator najemcy',
+    tenant_id_tip:
+      'Dostosuj identyfikator najemcy. Jeśli pozostawisz puste, Logto wygeneruje domyślny identyfikator. Identyfikator najemcy nie może zostać zmieniony po utworzeniu.',
   },
   dev_tenant_migration: {
     title:

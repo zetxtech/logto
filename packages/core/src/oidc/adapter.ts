@@ -4,6 +4,7 @@ import {
   accountCenterApplicationId,
   adminConsoleApplicationId,
   demoAppApplicationId,
+  deviceDemoAppApplicationId,
 } from '@logto/schemas';
 import { appendPath, tryThat, conditional } from '@silverhand/essentials';
 import { addSeconds } from 'date-fns';
@@ -15,6 +16,8 @@ import { EnvSet } from '#src/env-set/index.js';
 import { getTenantUrls } from '#src/env-set/utils.js';
 import type Queries from '#src/tenants/Queries.js';
 
+import { appLevelAccessControlMetadataKey } from './application-access-control.js';
+import { shouldTreatAsCimdClient } from './cimd/index.js';
 import { getConstantClientMetadata } from './utils.js';
 
 /**
@@ -44,7 +47,7 @@ const transpileMetadata = (clientId: string, data: AllClientMetadata): AllClient
 };
 
 const buildDemoAppClientMetadata = (envSet: EnvSet): AllClientMetadata => {
-  const urlStrings = getTenantUrls(envSet.tenantId, EnvSet.values).map(
+  const urlStrings = getTenantUrls(envSet.tenantId, EnvSet.values, envSet.endpoint).map(
     (url) => appendPath(url, '/demo-app').href
   );
 
@@ -57,8 +60,29 @@ const buildDemoAppClientMetadata = (envSet: EnvSet): AllClientMetadata => {
   };
 };
 
+/**
+ * Real device flow clients (TVs, CLIs) cannot perform RP-Initiated Logout because they have no
+ * browser redirect capability — they can only revoke tokens locally.
+ *
+ * However, since this demo app runs in a browser to simulate a device, we register
+ * `post_logout_redirect_uris` so the "Sign out" button can end the OIDC session and redirect back,
+ * providing a smooth demo experience.
+ */
+const buildDeviceDemoAppClientMetadata = (envSet: EnvSet): AllClientMetadata => {
+  const urlStrings = getTenantUrls(envSet.tenantId, EnvSet.values, envSet.endpoint).map(
+    (url) => appendPath(url, '/device-demo-app').href
+  );
+
+  return {
+    ...getConstantClientMetadata(envSet, ApplicationType.Native, { isDeviceFlow: true }),
+    client_id: deviceDemoAppApplicationId,
+    client_name: 'Device Flow Preview',
+    post_logout_redirect_uris: urlStrings,
+  };
+};
+
 const buildAccountCenterClientMetadata = (envSet: EnvSet): AllClientMetadata => {
-  const urlStrings = getTenantUrls(envSet.tenantId, EnvSet.values).map(
+  const urlStrings = getTenantUrls(envSet.tenantId, EnvSet.values, envSet.endpoint).map(
     (url) => appendPath(url, '/account').href
   );
 
@@ -68,6 +92,7 @@ const buildAccountCenterClientMetadata = (envSet: EnvSet): AllClientMetadata => 
     client_name: 'Account Center',
     redirect_uris: urlStrings,
     post_logout_redirect_uris: urlStrings,
+    alwaysIssueRefreshToken: true,
   };
 };
 
@@ -114,7 +139,8 @@ export default function postgresAdapter(
       consumeInstanceById,
       destroyInstanceById,
       findPayloadById,
-      findPayloadByPayloadField,
+      findPayloadByUid,
+      findPayloadByUserCode,
       revokeInstanceByGrantId,
       upsertInstance,
     },
@@ -124,6 +150,7 @@ export default function postgresAdapter(
     const reject = async () => {
       throw new Error('Not implemented');
     };
+
     const transpileClient = (
       {
         id: client_id,
@@ -132,13 +159,15 @@ export default function postgresAdapter(
         type,
         oidcClientMetadata,
         customClientMetadata,
+        appLevelAccessControlEnabled,
       }: CreateApplication,
       clientScopes?: string[]
     ): AllClientMetadata => ({
       client_id,
       client_secret,
       client_name,
-      ...getConstantClientMetadata(envSet, type),
+      [appLevelAccessControlMetadataKey]: appLevelAccessControlEnabled,
+      ...getConstantClientMetadata(envSet, type, customClientMetadata),
       ...transpileMetadata(client_id, snakecaseKeys(oidcClientMetadata)),
       // `node-oidc-provider` won't camelCase custom parameter keys, so we need to keep the keys camelCased
       ...customClientMetadata,
@@ -154,6 +183,18 @@ export default function postgresAdapter(
         }
         if (id === accountCenterApplicationId) {
           return buildAccountCenterClientMetadata(envSet);
+        }
+        if (id === deviceDemoAppApplicationId) {
+          return buildDeviceDemoAppClientMetadata(envSet);
+        }
+
+        /**
+         * A CIMD client ID is a URL and can never name a registered application, so resolution is
+         * handed over to the provider's native CIMD resolver without a database lookup — every
+         * other identifier keeps folding its lookup failures into `invalid_client`.
+         */
+        if (shouldTreatAsCimdClient(envSet, id)) {
+          return;
         }
 
         const application = await tryThat(
@@ -185,8 +226,8 @@ export default function postgresAdapter(
         expiresAt: addSeconds(Date.now(), expiresIn).valueOf(),
       }),
     find: async (id) => findPayloadById(modelName, id),
-    findByUserCode: async (userCode) => findPayloadByPayloadField(modelName, 'userCode', userCode),
-    findByUid: async (uid) => findPayloadByPayloadField(modelName, 'uid', uid),
+    findByUserCode: async (userCode) => findPayloadByUserCode(modelName, userCode),
+    findByUid: async (uid) => findPayloadByUid(modelName, uid),
     consume: async (id) => consumeInstanceById(modelName, id),
     destroy: async (id) => destroyInstanceById(modelName, id),
     revokeByGrantId: async (grantId) => revokeInstanceByGrantId(modelName, grantId),

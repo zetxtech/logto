@@ -11,6 +11,7 @@ import { createLogtoConfigLibrary, type LogtoConfigLibrary } from '#src/librarie
 import Libraries from '#src/tenants/Libraries.js';
 import Queries from '#src/tenants/Queries.js';
 import type TenantContext from '#src/tenants/TenantContext.js';
+import { type WithDefaultTenant } from '#src/tenants/with-default-tenant.js';
 
 import { SubscriptionLibrary } from '../libraries/subscription.js';
 
@@ -26,15 +27,23 @@ export class MockWellKnownCache extends WellKnownCache {
 }
 
 export class MockQueries extends Queries {
-  constructor(queriesOverride?: Partial2<Queries>) {
+  constructor(queriesOverride?: Partial2<Queries>, wellKnownCache = new MockWellKnownCache()) {
     super(
       createMockPool({
         query: async (sql, values) => {
           return createMockQueryResult([]);
         },
       }),
-      new MockWellKnownCache()
+      wellKnownCache
     );
+
+    // The real `getUsernameCaseSensitive` closes over the real `findDefaultSignInExperience`, which
+    // the per-key merge below cannot swap, so it would hit the empty mock pool. Default it to a
+    // working stub (case-sensitive — the prod default); tests needing case-insensitive override it.
+    this.signInExperiences = {
+      ...this.signInExperiences,
+      getUsernameCaseSensitive: async () => true,
+    };
 
     if (!queriesOverride) {
       return;
@@ -63,6 +72,7 @@ export type Partial2<T> = { [key in keyof T]?: Partial<T[key]> };
 export class MockTenant implements TenantContext {
   public id = 'mock_id';
   public envSet = mockEnvSet;
+  public wellKnownCache: MockWellKnownCache;
   public queries: Queries;
   public logtoConfigs: LogtoConfigLibrary;
   public cloudConnection: CloudConnectionLibrary;
@@ -70,6 +80,8 @@ export class MockTenant implements TenantContext {
   public libraries: Libraries;
   public sentinel: Sentinel;
   public readonly subscription: SubscriptionLibrary;
+  /** Runs the task against this mock tenant unless a test replaces it. */
+  public withDefaultTenant: WithDefaultTenant;
 
   // eslint-disable-next-line max-params
   constructor(
@@ -79,9 +91,14 @@ export class MockTenant implements TenantContext {
     librariesOverride?: Partial2<Libraries>,
     logtoConfigsOverride?: Partial<LogtoConfigLibrary>
   ) {
-    this.queries = new MockQueries(queriesOverride);
+    this.withDefaultTenant = async (run) => run(this);
+    this.wellKnownCache = new MockWellKnownCache();
+    this.queries = new MockQueries(queriesOverride, this.wellKnownCache);
 
-    this.logtoConfigs = { ...createLogtoConfigLibrary(this.queries), ...logtoConfigsOverride };
+    this.logtoConfigs = {
+      ...createLogtoConfigLibrary(this.queries),
+      ...logtoConfigsOverride,
+    };
     this.cloudConnection = createCloudConnectionLibrary(this.logtoConfigs);
     this.connectors = {
       ...createConnectorLibrary(this.queries, this.cloudConnection),
@@ -106,7 +123,12 @@ export class MockTenant implements TenantContext {
   }
 
   public async invalidateCache() {
-    // Do nothing
+    // Test double: cache invalidation side effects are intentionally skipped.
+  }
+
+  public async scheduleSigningKeyRotation(timestamp: number) {
+    void timestamp;
+    // Test double: delayed signing-key rotation is intentionally a no-op.
   }
 
   setPartialKey<Type extends 'queries' | 'libraries', Key extends keyof this[Type]>(

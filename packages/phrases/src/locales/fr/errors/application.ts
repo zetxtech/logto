@@ -7,9 +7,14 @@ const application = {
     'Seules les applications Web traditionnelles, les applications monopage et les applications natives peuvent être marquées comme applications tierces.',
   third_party_application_only:
     'La fonctionnalité est uniquement disponible pour les applications tierces.',
+  third_party_application_cannot_enable_token_exchange:
+    'Les applications tierces ne sont pas autorisées à activer l’échange de jetons.',
   user_consent_scopes_not_found: 'Portées de consentement utilisateur invalides.',
   consent_management_api_scopes_not_allowed:
     "Les scopes de l'API de gestion ne sont pas autorisés.",
+  device_flow_native_only: "Le flux d'appareil n'est disponible que pour les applications natives.",
+  device_flow_not_changeable:
+    "Le flux d'appareil ne peut pas être modifié après la création de l'application.",
   protected_app_metadata_is_required: "Les métadonnées de l'application protégée sont requises.",
   protected_app_not_configured:
     "Le fournisseur d'application protégée n'est pas configuré. Cette fonctionnalité n'est pas disponible dans la version open source.",
@@ -24,6 +29,7 @@ const application = {
   should_delete_custom_domains_first: "Devrait d'abord supprimer les domaines personnalisés.",
   no_legacy_secret_found: "L'application n'a pas de secret hérité.",
   secret_name_exists: 'Le nom du secret existe déjà.',
+  sync_application_secret_failed: "Échec de la synchronisation du secret de l'application.",
   saml: {
     use_saml_app_api:
       "Utilisez l'API `[METHOD] /saml-applications(/.*)?` pour gérer l'application SAML.",
@@ -32,6 +38,8 @@ const application = {
       "Vous NE POUVEZ PAS créer plus d'applications SAML car la limite de {{limit}} est atteinte.",
     acs_url_binding_not_supported:
       'Seul le binding HTTP-POST est pris en charge pour recevoir des assertions SAML.',
+    acs_url_scheme_not_supported:
+      'Seuls les schémas HTTP et HTTPS sont pris en charge pour l’URL de l’Assertion Consumer Service.',
     can_not_delete_active_secret: 'Impossible de supprimer le secret actif.',
     no_active_secret: 'Aucun secret actif trouvé.',
     entity_id_required: "L'identifiant de l'entité est requis pour générer les métadonnées.",

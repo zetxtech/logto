@@ -1,5 +1,14 @@
 const user = {
+  id_already_in_use: '이 사용자 ID는 이미 사용 중이에요.',
   username_already_in_use: '이 사용자 이름은 다른 사람이 이미 사용 중이에요.',
+  username_starts_with_number: '사용자 이름은 숫자로 시작할 수 없습니다.',
+  username_invalid_charset_hard: '사용자 이름에는 문자, 숫자 및 밑줄만 포함될 수 있습니다.',
+  username_too_short: '사용자 이름이 너무 짧습니다.',
+  username_too_long: '사용자 이름이 너무 깁니다.',
+  username_uppercase_not_allowed: '사용자 이름에는 대문자를 포함할 수 없습니다.',
+  username_lowercase_not_allowed: '사용자 이름에는 소문자를 포함할 수 없습니다.',
+  username_numbers_not_allowed: '사용자 이름에는 숫자를 포함할 수 없습니다.',
+  username_underscore_not_allowed: '사용자 이름에는 밑줄을 포함할 수 없습니다.',
   email_already_in_use: '이 이메일은 다른 계정에서 이미 사용 중이에요.',
   phone_already_in_use: '이 휴대전화번호는 다른 계정에서 이미 사용 중이에요.',
   invalid_email: '유효하지 않은 이메일이에요.',
@@ -7,6 +16,7 @@ const user = {
   email_not_exist: '이메일 주소가 아직 등록되지 않았어요.',
   phone_not_exist: '휴대전화번호가 아직 등록되지 않았어요.',
   identity_not_exist: '소셜 계정이 아직 등록되지 않았어요.',
+  sso_identity_not_exist: '엔터프라이즈 SSO 계정이 아직 등록되지 않았어요.',
   identity_already_in_use: '소셜 계정이 이미 등록되어 있어요.',
   social_account_exists_in_profile: '이 소셜 계정은 이미 연동되어 있습니다.',
   cannot_delete_self: '자기 자신을 삭제할 수 없어요.',
@@ -29,6 +39,7 @@ const user = {
   role_exists: '역할 ID {{roleId}}은/는 이미 이 사용자에게 할당되어 있어요.',
   invalid_role_type:
     '유효하지 않은 역할 유형입니다. 사용자에게 기계 대 기계 역할을 할당할 수 없습니다.',
+  suggest_mfa: '계정 보안을 강화하려면 MFA를 계정에 연동하는 것을 권장해요.',
   missing_mfa: '추가 MFA를 연동한 후에 로그인할 수 있습니다.',
   totp_already_in_use: 'TOTP가 이미 사용 중입니다.',
   backup_code_already_in_use: '백업 코드가 이미 사용 중입니다.',
@@ -40,12 +51,15 @@ const user = {
   username_required: '사용자 이름은 필수 식별자이며, null로 설정할 수 없습니다.',
   email_or_phone_required:
     '이메일 주소 또는 휴대전화번호는 필수 식별자이며, 적어도 하나는 필요합니다.',
+  last_sign_in_method_required:
+    '계정에는 사용할 수 있는 로그인 방법을 최소 하나 이상 유지해야 합니다.',
   email_required: '이메일 주소는 필수 식별자이며, null로 설정할 수 없습니다.',
   phone_required: '휴대전화번호는 필수 식별자이며, null로 설정할 수 없습니다.',
   enterprise_sso_identity_not_exists:
     '사용자는 지정된 SSO 커넥터 ID: {{ssoConnectorId}}에 연결된 엔터프라이즈 아이덴티티가 없습니다.',
   identity_not_exists_in_current_user:
     '지정된 아이덴티티는 현재 사용자 계정에 존재하지 않습니다. 진행하기 전에 아이덴티티를 연동해주세요.',
+  passkey_preferred: '패스키를 만들어 로그인 과정을 더 간단하게 하세요.',
 };
 
 export default Object.freeze(user);

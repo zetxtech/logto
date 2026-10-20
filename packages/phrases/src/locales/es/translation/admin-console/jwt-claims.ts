@@ -1,19 +1,30 @@
 const jwt_claims = {
   title: 'JWT Personalizado',
   description:
-    'Configure los reclamos personalizados del JWT para incluir en el token de acceso. Estos reclamos se pueden usar para pasar información adicional a su aplicación.',
+    'Personalice el token de acceso o token de ID, proporcionando información adicional a su aplicación.',
+  access_token: {
+    card_title: 'Token de acceso',
+    card_description:
+      'El token de acceso es la credencial utilizada por las API para autorizar solicitudes, conteniendo solo los reclamos necesarios para las decisiones de acceso.',
+  },
   user_jwt: {
-    card_title: 'Para usuario',
     card_field: 'Token de acceso de usuario',
     card_description:
       'Añadir datos específicos del usuario durante la emisión del token de acceso.',
     for: 'para usuario',
   },
   machine_to_machine_jwt: {
-    card_title: 'Para M2M',
-    card_field: 'Token de máquina a máquina',
+    card_field: 'Token de acceso de máquina a máquina',
     card_description: 'Añadir datos adicionales durante la emisión del token de máquina a máquina.',
     for: 'para M2M',
+  },
+  id_token: {
+    card_title: 'Token de ID',
+    card_description:
+      'El token de ID es una aserción de identidad recibida después del inicio de sesión, que contiene reclamos de identidad de usuario para que el cliente los use para la visualización o creación de sesión.',
+    card_field: 'Token de ID de usuario',
+    card_field_description:
+      "Los reclamos 'sub', 'email', 'phone', 'profile' y 'address' siempre están disponibles. Los demás reclamos deben habilitarse aquí primero. En todos los casos, su aplicación debe solicitar los scopes correspondientes durante la integración para recibirlos.",
   },
   code_editor_title: 'Personalizar los reclamos de {{token}}',
   custom_jwt_create_button: 'Añadir reclamos personalizados',
@@ -25,6 +36,7 @@ const jwt_claims = {
   restore: 'Restaurar valores predeterminados',
   restored: 'Restaurado',
   data_source_tab: 'Fuente de datos',
+  error_handling_tab: 'Manejo de errores',
   test_tab: 'Contexto de prueba',
   jwt_claims_description:
     'Los reclamos predeterminados se incluyen automáticamente en el JWT y no se pueden anular.',
@@ -41,7 +53,17 @@ const jwt_claims = {
   interaction_data: {
     title: 'Contexto de interacción del usuario',
     subtitle:
-      'Use el parámetro `context.interaction` para acceder a los detalles de la interacción del usuario para la sesión de autenticación actual, incluidos `interactionEvent`, `userId` y `verificationRecords`.',
+      'Use el parámetro `context.interaction` para acceder a los detalles de la interacción del usuario para la sesión de autenticación actual.',
+  },
+  application_data: {
+    title: 'Contexto de la aplicación',
+    subtitle:
+      'Use el parámetro de entrada `context.application` para proporcionar la información de la aplicación asociada con el token.',
+  },
+  organization_data: {
+    title: 'Contexto de la organización',
+    subtitle:
+      'Use el parámetro de entrada `context.organization` para proporcionar la información de la organización objetivo, disponible solo para tokens de organización.',
   },
   token_data: {
     title: 'Datos del token',
@@ -51,6 +73,18 @@ const jwt_claims = {
   api_context: {
     title: 'Contexto de la API: control de acceso',
     subtitle: 'Utilice el método `api.denyAccess` para rechazar la solicitud de token.',
+  },
+  error_handling: {
+    title: 'Manejo de errores',
+    subtitle: 'Controla si la emisión del token debe bloquearse cuando el script falla.',
+    input_field_title: 'Comportamiento de emisión del token cuando el script falla',
+    block_issuance_switch: 'Bloquear la emisión del token cuando el script produce errores',
+    default_hint_create:
+      'Los scripts nuevos de claims personalizados bloquean por defecto la emisión del token cuando el script falla. Si la API ya devuelve un valor, se usará ese valor guardado.',
+    default_hint_edit:
+      'Los scripts existentes de claims personalizados sin esta configuración mantienen el comportamiento heredado con esta opción desactivada hasta que guardes un valor explícitamente.',
+    warning:
+      'Cuando está habilitado, los errores de ejecución del script rechazan la solicitud de token con `invalid_request` (400) y un `error_description` localizado. Las llamadas a `api.denyAccess` siguen devolviendo `access_denied`.',
   },
   fetch_external_data: {
     title: 'Obtener datos externos',
@@ -71,6 +105,11 @@ const jwt_claims = {
     subtitle: 'Ajustar el token simulado y los datos de usuario para pruebas.',
     run_button: 'Ejecutar prueba',
     result_title: 'Resultado de prueba',
+  },
+  sandbox_warning: {
+    title: 'Los scripts se ejecutan con privilegios del servidor',
+    description:
+      'En Logto autoalojado, este script se ejecuta en el mismo entorno que Logto: puede leer variables de entorno del servidor y alcanzar servicios de tu red interna. No está aislado en un sandbox. Concede acceso a esta página solo a personas a las que confiarías el acceso al servidor.',
   },
   form_error: {
     invalid_json: 'Formato JSON no válido',

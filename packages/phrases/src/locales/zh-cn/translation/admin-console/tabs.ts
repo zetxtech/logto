@@ -1,4 +1,5 @@
 const tabs = {
+  actions: 'Actions',
   get_started: '开始上手',
   dashboard: '仪表盘',
   applications: '全部应用',
@@ -18,6 +19,7 @@ const tabs = {
   customize_jwt: '自定义 JWT',
   signing_keys: '签名密钥',
   organization_template: '组织模板',
+  storage_settings: '存储',
 };
 
 export default Object.freeze(tabs);

@@ -1,12 +1,17 @@
 import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 
-import { uploadFileGuard, maxUploadFileSize, adminTenantId } from '@logto/schemas';
+import {
+  uploadFileGuard,
+  maxUploadFileSize,
+  adminTenantId,
+  type StorageProviderData,
+} from '@logto/schemas';
 import { generateStandardId } from '@logto/shared';
-import AdmZip from 'adm-zip';
+import type { MiddlewareType } from 'koa';
 import pRetry, { AbortError } from 'p-retry';
 import { object, z } from 'zod';
 
+import { EnvSet } from '#src/env-set/index.js';
 import RequestError from '#src/errors/RequestError/index.js';
 import koaGuard from '#src/middleware/koa-guard.js';
 import { koaQuotaGuard } from '#src/middleware/koa-quota-guard.js';
@@ -15,24 +20,97 @@ import assertThat from '#src/utils/assert-that.js';
 import { getConsoleLogFromContext } from '#src/utils/console.js';
 import { streamToString } from '#src/utils/file.js';
 import { buildAzureStorage } from '#src/utils/storage/azure-storage.js';
-import { buildS3Storage } from '#src/utils/storage/s3-storage.js';
+import { buildStorage } from '#src/utils/storage/index.js';
 import { getTenantId } from '#src/utils/tenant.js';
 
 import { type ManagementApiRouter, type RouterInitArgs } from '../../types.js';
 
+import { unzipCustomUiAssets } from './unzip.js';
+
 const maxRetryCount = 5;
+
+/**
+ * Logto Cloud: upload the zip to the `experience-zips` container, in which a blob trigger is
+ * configured, and an Azure function unzips it on blob received. If the unzipping succeeds, the zip
+ * is removed and the assets are stored in the `experience-blobs` container. If it fails, the error
+ * message is written to an `error.log` file next to the zip.
+ */
+const uploadThroughAzureFunction = async (
+  experienceZipsProviderConfig: StorageProviderData,
+  data: Uint8Array,
+  keyPrefix: string
+) => {
+  assertThat(experienceZipsProviderConfig.provider === 'AzureStorage', 'storage.not_configured');
+  const { connectionString, container } = experienceZipsProviderConfig;
+  const { uploadFile, downloadFile, isFileExisted } = buildAzureStorage(
+    connectionString,
+    container
+  );
+
+  const objectKey = `${keyPrefix}/assets.zip`;
+  const errorLogObjectKey = `${keyPrefix}/error.log`;
+
+  await uploadFile(data, objectKey, { contentType: 'application/zip' });
+
+  const hasUnzipCompleted = async (retryTimes: number) => {
+    const [hasZip, hasError] = await Promise.all([
+      isFileExisted(objectKey),
+      isFileExisted(errorLogObjectKey),
+    ]);
+    if (hasError) {
+      const errorLogBlob = await downloadFile(errorLogObjectKey);
+      const errorLog = await streamToString(errorLogBlob.readableStreamBody);
+      throw new AbortError(errorLog || 'Unzipping failed.');
+    }
+    if (!hasZip) {
+      return;
+    }
+    if (retryTimes > maxRetryCount) {
+      throw new AbortError('Unzip timeout. Max retry count reached.');
+    }
+    throw new Error('Unzip in progress...');
+  };
+
+  await pRetry(hasUnzipCompleted, {
+    retries: maxRetryCount,
+  });
+};
 
 export default function customUiAssetsRoutes<T extends ManagementApiRouter>(
   ...[
     router,
     {
       libraries: { quota },
+      subscription,
     },
   ]: RouterInitArgs<T>
 ) {
+  const isSelfHosted = !EnvSet.values.isCloud;
+
+  /**
+   * Outside Cloud the quota guard is a no-op. Use effective license entitlements so Bring your UI
+   * falls back to the OSS default when the offline grace period ends.
+   */
+  const koaSelfHostedBringYourUiGuard: MiddlewareType = async (_, next) => {
+    const { quota: licenseQuota } = await subscription.getSelfHostedSubscription();
+
+    assertThat(
+      licenseQuota.bringYourUi,
+      new RequestError({
+        code: 'subscription.limit_exceeded',
+        status: 403,
+        data: { key: 'bringYourUiEnabled' },
+      })
+    );
+
+    return next();
+  };
+
   router.post(
     '/sign-in-exp/default/custom-ui-assets',
-    koaQuotaGuard({ key: 'bringYourUiEnabled', quota }),
+    isSelfHosted
+      ? koaSelfHostedBringYourUiGuard
+      : koaQuotaGuard({ key: 'bringYourUiEnabled', quota }),
     koaGuard({
       files: object({
         file: uploadFileGuard.array().min(1).max(1),
@@ -40,7 +118,7 @@ export default function customUiAssetsRoutes<T extends ManagementApiRouter>(
       response: z.object({
         customUiAssetId: z.string(),
       }),
-      status: [200, 400, 500],
+      status: [200, 400, 403, 500],
     }),
     async (ctx, next) => {
       const { file: bodyFiles } = ctx.guard.files;
@@ -49,7 +127,7 @@ export default function customUiAssetsRoutes<T extends ManagementApiRouter>(
       assertThat(file, 'guard.invalid_input');
       assertThat(file.size <= maxUploadFileSize, 'guard.file_size_exceeded');
 
-      // Accept multiple ZIP MIME types (different browsers/OS send different types)
+      // Browsers and operating systems report different MIME types for ZIP files.
       const allowedZipMimeTypes = [
         'application/zip',
         'application/x-zip-compressed',
@@ -66,91 +144,26 @@ export default function customUiAssetsRoutes<T extends ManagementApiRouter>(
       assertThat(tenantId !== adminTenantId, 'guard.not_allowed_for_admin_tenant');
 
       const { experienceZipsProviderConfig, experienceBlobsProviderConfig } = SystemContext.shared;
-      assertThat(experienceBlobsProviderConfig, 'storage.not_configured');
+      // Self-hosted deployments have no Cloud Azure unzip function.
+      const providerConfig = isSelfHosted
+        ? experienceBlobsProviderConfig
+        : experienceZipsProviderConfig;
+      assertThat(providerConfig, 'storage.not_configured');
 
       const customUiAssetId = generateStandardId(8);
+      const keyPrefix = `${tenantId}/${customUiAssetId}`;
 
       try {
-        if (experienceZipsProviderConfig?.provider === 'AzureStorage') {
-          // Azure Storage: Use blob trigger for unzipping
-          const { connectionString, container } = experienceZipsProviderConfig;
-          const { uploadFile, downloadFile, isFileExisted } = buildAzureStorage(
-            connectionString,
-            container
-          );
+        const data = await readFile(file.filepath);
 
-          const objectKey = `${tenantId}/${customUiAssetId}/assets.zip`;
-          const errorLogObjectKey = `${tenantId}/${customUiAssetId}/error.log`;
-
-          await uploadFile(await readFile(file.filepath), objectKey, {
-            contentType: file.mimetype,
-          });
-
-          const hasUnzipCompleted = async (retryTimes: number) => {
-            if (retryTimes > maxRetryCount) {
-              throw new AbortError('Unzip timeout. Max retry count reached.');
-            }
-            const [hasZip, hasError] = await Promise.all([
-              isFileExisted(objectKey),
-              isFileExisted(errorLogObjectKey),
-            ]);
-            if (hasZip) {
-              throw new Error('Unzip in progress...');
-            }
-            if (hasError) {
-              const errorLogBlob = await downloadFile(errorLogObjectKey);
-              const errorLog = await streamToString(errorLogBlob.readableStreamBody);
-              throw new AbortError(errorLog || 'Unzipping failed.');
-            }
-          };
-
-          await pRetry(hasUnzipCompleted, {
-            retries: maxRetryCount,
-          });
-        } else if (experienceBlobsProviderConfig.provider === 'S3Storage') {
-          // S3 Storage: Unzip locally and upload files
-          const {
-            endpoint,
-            region,
-            bucket,
-            accessKeyId,
-            accessSecretKey,
-            forcePathStyle,
-            publicUrl,
-          } = experienceBlobsProviderConfig;
-
-          const { uploadFile } = buildS3Storage({
-            endpoint,
-            region,
-            bucket,
-            accessKeyId,
-            secretAccessKey: accessSecretKey,
-            forcePathStyle,
-            publicUrl,
-          });
-
-          // Extract zip file locally
-          const zip = new AdmZip(file.filepath);
-          const zipEntries = zip.getEntries();
-
-          // Upload each file to S3 in parallel
-          await Promise.all(
-            zipEntries
-              .filter((entry) => !entry.isDirectory)
-              .map(async (entry) => {
-                const entryData = entry.getData();
-                const objectKey = `${tenantId}/${customUiAssetId}/${entry.entryName}`;
-                const contentType = getContentType(entry.entryName);
-                return uploadFile(entryData, objectKey, { contentType });
-              })
-          );
-        } else {
-          throw new RequestError({
-            code: 'storage.not_configured',
-            status: 501,
-          });
-        }
+        await (isSelfHosted
+          ? unzipCustomUiAssets(data, keyPrefix, buildStorage(providerConfig).uploadFile)
+          : uploadThroughAzureFunction(providerConfig, data, keyPrefix));
       } catch (error: unknown) {
+        if (error instanceof RequestError) {
+          throw error;
+        }
+
         getConsoleLogFromContext(ctx).error(error);
         throw new RequestError(
           {
@@ -167,33 +180,4 @@ export default function customUiAssetsRoutes<T extends ManagementApiRouter>(
       return next();
     }
   );
-}
-
-function getContentType(filename: string): string {
-  const extension = path.extname(filename).toLowerCase();
-  const mimeTypes: Record<string, string> = {
-    '.html': 'text/html',
-    '.css': 'text/css',
-    '.js': 'application/javascript',
-    '.json': 'application/json',
-    '.png': 'image/png',
-    '.jpg': 'image/jpeg',
-    '.jpeg': 'image/jpeg',
-    '.gif': 'image/gif',
-    '.svg': 'image/svg+xml',
-    '.ico': 'image/x-icon',
-    '.woff': 'font/woff',
-    '.woff2': 'font/woff2',
-    '.ttf': 'font/ttf',
-    '.eot': 'application/vnd.ms-fontobject',
-    '.otf': 'font/otf',
-    '.mp4': 'video/mp4',
-    '.webm': 'video/webm',
-    '.mp3': 'audio/mpeg',
-    '.wav': 'audio/wav',
-    '.pdf': 'application/pdf',
-    '.xml': 'application/xml',
-    '.txt': 'text/plain',
-  };
-  return mimeTypes[extension] ?? 'application/octet-stream';
 }

@@ -2,13 +2,15 @@
 /* eslint-disable max-lines */
 import type { Role, Application } from '@logto/schemas';
 import {
-  Applications,
+  adminTenantId,
   ApplicationType,
   buildBuiltInApplicationDataForTenant,
+  defaultApplicationSecretName,
   hasSecrets,
   InternalRole,
   ProductEvent,
   isBuiltInApplicationId,
+  applicationResponseGuard,
 } from '@logto/schemas';
 import { generateStandardId, generateStandardSecret } from '@logto/shared';
 import { conditional } from '@silverhand/essentials';
@@ -24,8 +26,17 @@ import { parseSearchParamsForSearch } from '#src/utils/search.js';
 import { captureEvent } from '../../utils/posthog.js';
 import type { ManagementApiRouter, RouterInitArgs } from '../types.js';
 
+import { assertApplicationAccessControlHasRules } from './application-access-control/utils.js';
+import applicationAccessControlRoutes from './application-access-control.js';
 import applicationCustomDataRoutes from './application-custom-data.js';
-import { generateInternalSecret } from './application-secret.js';
+import applicationOrganizationRoutes from './application-organization.js';
+import applicationProtectedAppMetadataRoutes from './application-protected-app-metadata.js';
+import { omitInternalApplicationSecret } from './application-response.js';
+import applicationRoleRoutes from './application-role.js';
+import applicationSecretRoutes, { generateInternalSecret } from './application-secret.js';
+import applicationSignInExperienceRoutes from './application-sign-in-experience.js';
+import applicationUserConsentOrganizationRoutes from './application-user-consent-organization.js';
+import applicationUserConsentScopeRoutes from './application-user-consent-scope.js';
 import { applicationCreateGuard, applicationPatchGuard } from './types.js';
 
 const includesInternalAdminRole = (roles: Readonly<Array<{ role: Role }>>) =>
@@ -39,19 +50,39 @@ const parseIsThirdPartQueryParam = (isThirdPartyQuery: 'true' | 'false' | undefi
   return isThirdPartyQuery === 'true';
 };
 
-const hideOidcClientMetadataForSamlApp = (application: Application) => {
-  return {
-    ...application,
-    ...conditional(
-      application.type === ApplicationType.SAML && {
-        oidcClientMetadata: buildOidcClientMetadata(),
-      }
-    ),
-  };
+/**
+ * Third-party applications are not allowed to enable token exchange — by design, not as a
+ * temporary limitation: token exchange is consent-free impersonation reserved for the tenant's
+ * own services, while third-party access is governed by user consent, and the token exchange
+ * grant performs no per-client scope filtering on that premise. A third party that needs an
+ * exchanged token should obtain it through the tenant's own machine-to-machine backend.
+ */
+const assertThirdPartyApplicationTokenExchangeDisabled = (
+  isThirdParty: boolean,
+  allowTokenExchange?: boolean
+) => {
+  if (isThirdParty && allowTokenExchange === true) {
+    throw new RequestError({
+      code: 'application.third_party_application_cannot_enable_token_exchange',
+      status: 422,
+    });
+  }
 };
 
+const hideOidcClientMetadataForSamlApp = (application: Application) => ({
+  ...application,
+  ...conditional(
+    application.type === ApplicationType.SAML && {
+      oidcClientMetadata: buildOidcClientMetadata(),
+    }
+  ),
+});
+
+const buildApplicationResponse = (application: Application) =>
+  omitInternalApplicationSecret(hideOidcClientMetadataForSamlApp(application));
+
 const hideOidcClientMetadataForSamlApps = (applications: readonly Application[]) => {
-  return applications.map((application) => hideOidcClientMetadataForSamlApp(application));
+  return applications.map((application) => buildApplicationResponse(application));
 };
 
 const applicationTypeGuard = z.nativeEnum(ApplicationType);
@@ -82,7 +113,7 @@ export default function applicationRoutes<T extends ManagementApiRouter>(
         excludeOrganizationId: string().optional(),
         isThirdParty: z.union([z.literal('true'), z.literal('false')]).optional(),
       }),
-      response: z.array(Applications.guard),
+      response: z.array(applicationResponseGuard),
       status: 200,
     }),
     async (ctx, next) => {
@@ -162,7 +193,7 @@ export default function applicationRoutes<T extends ManagementApiRouter>(
     '/applications',
     koaGuard({
       body: applicationCreateGuard,
-      response: Applications.guard,
+      response: applicationResponseGuard,
       status: [200, 400, 422, 403, 500],
     }),
     // eslint-disable-next-line complexity
@@ -180,6 +211,13 @@ export default function applicationRoutes<T extends ManagementApiRouter>(
         quota.guardTenantUsageByKey('applicationsLimit'),
       ]);
 
+      if (rest.type !== ApplicationType.Native && rest.customClientMetadata?.isDeviceFlow) {
+        throw new RequestError({
+          code: 'application.device_flow_native_only',
+          status: 422,
+        });
+      }
+
       assertThat(
         rest.type !== ApplicationType.Protected || protectedAppMetadata,
         'application.protected_app_metadata_is_required'
@@ -191,6 +229,11 @@ export default function applicationRoutes<T extends ManagementApiRouter>(
             rest.type
           ),
           'application.invalid_third_party_application_type'
+        );
+
+        assertThirdPartyApplicationTokenExchangeDisabled(
+          true,
+          rest.customClientMetadata?.allowTokenExchange
         );
       }
 
@@ -208,7 +251,7 @@ export default function applicationRoutes<T extends ManagementApiRouter>(
 
       if (hasSecrets(application.type)) {
         await queries.applicationSecrets.insert({
-          name: 'Default secret',
+          name: defaultApplicationSecretName,
           applicationId: application.id,
           value: generateStandardSecret(),
         });
@@ -224,7 +267,7 @@ export default function applicationRoutes<T extends ManagementApiRouter>(
         }
       }
 
-      ctx.body = application;
+      ctx.body = buildApplicationResponse(application);
 
       if (rest.type === ApplicationType.MachineToMachine) {
         void quota.reportSubscriptionUpdatesUsage('machineToMachineLimit');
@@ -246,7 +289,7 @@ export default function applicationRoutes<T extends ManagementApiRouter>(
     '/applications/:id',
     koaGuard({
       params: object({ id: string().min(1) }),
-      response: Applications.guard.merge(z.object({ isAdmin: z.boolean() })),
+      response: applicationResponseGuard.extend({ isAdmin: z.boolean() }),
       status: [200, 404],
     }),
     async (ctx, next) => {
@@ -258,7 +301,7 @@ export default function applicationRoutes<T extends ManagementApiRouter>(
         ? buildBuiltInApplicationDataForTenant(tenantId, id)
         : undefined;
       if (builtInApplication) {
-        ctx.body = { ...builtInApplication, isAdmin: false };
+        ctx.body = { ...buildApplicationResponse(builtInApplication), isAdmin: false };
 
         return next();
       }
@@ -268,7 +311,7 @@ export default function applicationRoutes<T extends ManagementApiRouter>(
         await queries.applicationsRoles.findApplicationsRolesByApplicationId(id);
 
       ctx.body = {
-        ...hideOidcClientMetadataForSamlApp(application),
+        ...buildApplicationResponse(application),
         isAdmin: includesInternalAdminRole(applicationsRoles),
       };
 
@@ -285,9 +328,11 @@ export default function applicationRoutes<T extends ManagementApiRouter>(
           isAdmin: boolean().optional(),
         })
       ),
-      response: Applications.guard,
+      response: applicationResponseGuard,
       status: [200, 400, 404, 422, 500],
     }),
+
+    // eslint-disable-next-line complexity
     async (ctx, next) => {
       const {
         params: { id },
@@ -297,15 +342,49 @@ export default function applicationRoutes<T extends ManagementApiRouter>(
       const { isAdmin, protectedAppMetadata, ...rest } = body;
 
       const pendingUpdateApplication = await queries.applications.findApplicationById(id);
+
       if (pendingUpdateApplication.type === ApplicationType.SAML) {
         throw new RequestError('application.saml.use_saml_app_api');
+      }
+
+      if (rest.appLevelAccessControlEnabled === true) {
+        assertApplicationAccessControlHasRules(
+          await queries.applicationAccessControl.findApplicationAccessControl(id)
+        );
+      }
+
+      assertThirdPartyApplicationTokenExchangeDisabled(
+        pendingUpdateApplication.isThirdParty,
+        rest.customClientMetadata?.allowTokenExchange
+      );
+
+      /**
+       * Compare instead of omitting from patch guard — `customClientMetadata` is a JSONB column
+       * that gets replaced wholesale, so omitting the key would lose the existing value.
+       */
+      if (
+        rest.customClientMetadata &&
+        Boolean(rest.customClientMetadata.isDeviceFlow) !==
+          Boolean(pendingUpdateApplication.customClientMetadata.isDeviceFlow)
+      ) {
+        throw new RequestError({
+          code: 'application.device_flow_not_changeable',
+          status: 422,
+        });
       }
 
       // @deprecated
       // User can enable the admin access of Machine-to-Machine apps by switching on a toggle on Admin Console.
       // Since those apps sit in the user tenant, we provide an internal role to apply the necessary scopes.
       // This role is NOT intended for user assignment.
-      if (isAdmin !== undefined) {
+      if (
+        isAdmin !== undefined &&
+        /**
+         * Note: The internal admin role was not created for the admin tenant, and it's no longer needed
+         * since we migrated to RBAC-based access control. Skip this logic for the admin tenant.
+         */
+        tenantId !== adminTenantId
+      ) {
         const [applicationsRoles, internalAdminRole] = await Promise.all([
           queries.applicationsRoles.findApplicationsRolesByApplicationId(id),
           queries.roles.findRoleByRoleName(InternalRole.Admin),
@@ -317,7 +396,7 @@ export default function applicationRoutes<T extends ManagementApiRouter>(
           new RequestError({
             code: 'entity.not_exists',
             status: 500,
-            data: { name: InternalRole.Admin },
+            name: InternalRole.Admin,
           })
         );
 
@@ -330,7 +409,11 @@ export default function applicationRoutes<T extends ManagementApiRouter>(
         }
       }
 
-      if (protectedAppMetadata) {
+      const updatedProtectedApplication = await (async () => {
+        if (!protectedAppMetadata) {
+          return;
+        }
+
         const { type, protectedAppMetadata: originProtectedAppMetadata } = pendingUpdateApplication;
         assertThat(type === ApplicationType.Protected, 'application.protected_application_only');
         assertThat(
@@ -340,7 +423,7 @@ export default function applicationRoutes<T extends ManagementApiRouter>(
             status: 422,
           })
         );
-        await queries.applications.updateApplicationById(id, {
+        const updatedApplication = await queries.applications.updateApplicationById(id, {
           protectedAppMetadata: {
             ...originProtectedAppMetadata,
             ...protectedAppMetadata,
@@ -355,12 +438,15 @@ export default function applicationRoutes<T extends ManagementApiRouter>(
           });
           throw error;
         }
-      }
+        return updatedApplication;
+      })();
 
-      ctx.body =
+      const updatedApplication =
         Object.keys(rest).length > 0
           ? await queries.applications.updateApplicationById(id, rest, 'replace')
-          : pendingUpdateApplication;
+          : (updatedProtectedApplication ?? pendingUpdateApplication);
+
+      ctx.body = buildApplicationResponse(updatedApplication);
 
       return next();
     }
@@ -412,5 +498,14 @@ export default function applicationRoutes<T extends ManagementApiRouter>(
   );
 
   applicationCustomDataRoutes(router, tenant);
+
+  applicationAccessControlRoutes(router, tenant);
+  applicationRoleRoutes(router, tenant);
+  applicationProtectedAppMetadataRoutes(router, tenant);
+  applicationOrganizationRoutes(router, tenant);
+  applicationSecretRoutes(router, tenant);
+  applicationUserConsentScopeRoutes(router, tenant);
+  applicationSignInExperienceRoutes(router, tenant);
+  applicationUserConsentOrganizationRoutes(router, tenant);
 }
 /* eslint-enable max-lines */

@@ -5,9 +5,13 @@ const application = {
   invalid_third_party_application_type:
     'يمكن تحديد تطبيقات الويب التقليدية والتطبيقات أحادية الصفحة والتطبيقات الأصلية فقط كتطبيقات طرف ثالث.',
   third_party_application_only: 'الميزة متاحة فقط لتطبيقات الطرف الثالث.',
+  third_party_application_cannot_enable_token_exchange:
+    'لا يُسمح للتطبيقات التابعة لجهات خارجية بتمكين تبادل الرموز المميّزة.',
   user_consent_scopes_not_found: 'نطاقات موافقة المستخدم غير صالحة.',
   consent_management_api_scopes_not_allowed:
     'لا يُسمح باستخدام نطاقات واجهة برمجة التطبيقات لإدارة الموافقة.',
+  device_flow_native_only: 'تدفق الجهاز متاح فقط للتطبيقات الأصلية.',
+  device_flow_not_changeable: 'لا يمكن تغيير تدفق الجهاز بعد إنشاء التطبيق.',
   protected_app_metadata_is_required: 'مطلوب بيانات التطبيق المحمي.',
   protected_app_not_configured:
     'مزود التطبيق المحمي غير مكون. هذه الميزة غير متاحة في النسخة المفتوحة المصدر.',
@@ -20,6 +24,7 @@ const application = {
   should_delete_custom_domains_first: 'يجب حذف النطاقات المخصصة أولاً.',
   no_legacy_secret_found: 'لا يحتوي التطبيق على سر تراثي.',
   secret_name_exists: 'اسم السر موجود بالفعل.',
+  sync_application_secret_failed: 'فشلت مزامنة سر التطبيق.',
   saml: {
     use_saml_app_api:
       'استخدم واجهة برمجة التطبيقات `[METHOD] /saml-applications(/.*)?` لتشغيل تطبيق SAML.',
@@ -27,6 +32,8 @@ const application = {
     reach_oss_limit:
       'لا يمكنك إنشاء المزيد من تطبيقات SAML لأن الحد الأقصى {{limit}} تم الوصول إليه.',
     acs_url_binding_not_supported: 'يدعم فقط التوزيع HTTP-POST لاستقبال إقرارات SAML.',
+    acs_url_scheme_not_supported:
+      'يتم دعم مخططي HTTP و HTTPS فقط لعنوان URL الخاص بخدمة استهلاك التأكيد (ACS).',
     can_not_delete_active_secret: 'لا يمكن حذف السر النشط.',
     no_active_secret: 'لم يتم العثور على سر نشط.',
     entity_id_required: 'معرف الكيان مطلوب لإنشاء بيانات وصفية.',

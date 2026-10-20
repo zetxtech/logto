@@ -4,11 +4,10 @@ const mfa = {
   factors: '因素',
   multi_factors: '多重因素',
   multi_factors_description: '用戶需要驗證其中一個已啟用的因素以完成兩步驗證。',
-  totp: '驗證器應用程式 OTP',
+  totp: '驗證器應用程式',
   otp_description: '連結 Google Authenticator 等應用程式，以驗證一次性密碼。',
-  webauthn: 'WebAuthn（通行密鑰）',
+  webauthn: 'Passkeys',
   webauthn_description: '透過瀏覽器支援的方式進行驗證：生物識別、手機掃描或安全密鑰等。',
-  webauthn_native_tip: '原生應用程式不支援 WebAuthn。',
   webauthn_domain_tip:
     'WebAuthn 會將公開密鑰綁定至特定網域。變更服務網域將導致用戶無法使用現有通行密鑰進行驗證。',
   backup_code: '備用代碼',
@@ -29,12 +28,17 @@ const mfa = {
   require_mfa: '需要 MFA',
   require_mfa_label:
     '啟用此選項可將雙重驗證設為存取應用程式的強制要求。若停用，用戶可自行決定是否啟用 MFA。',
+  require_mfa_optional: '選用 MFA:讓用戶自行選擇是否啟用 MFA 以加強帳戶安全',
+  require_mfa_adaptive: '自適應 MFA:只在登入風險較高時(例如新國家／長期未活動)才要求使用 MFA',
+  require_mfa_mandatory: '強制 MFA:所有用戶每次登入時都必須完成 MFA',
   set_up_prompt: 'MFA 設定提示',
   no_prompt: '不要求用戶設定 MFA',
   prompt_at_sign_in_and_sign_up: '在註冊期間要求用戶設定 MFA（可跳過的一次性提示）',
   prompt_only_at_sign_in: '在註冊後的下次登入時要求用戶設定 MFA（可跳過的一次性提示）',
+  prompt_at_sign_in_and_sign_up_mandatory: '在註冊時要求用戶設定 MFA。（不可跳過）',
+  prompt_only_at_sign_in_mandatory: '在註冊後的下次登入嘗試時要求用戶設定 MFA。（不可跳過）',
   set_up_organization_required_mfa_prompt: '組織啟用 MFA 後要求用戶設定的 MFA 提示',
-  prompt_at_sign_in_no_skip: '在下次登入時要求用戶設定 MFA（不可跳過）',
+  prompt_at_sign_in_non_skippable: '在下次登入時要求用戶設定 MFA（不可跳過）',
   email_primary_method_tip: 'Email 驗證碼已是你的主要登入方法。為了保持安全性，不能重複用於 MFA。',
   phone_primary_method_tip: 'SMS 驗證碼已是你的主要登入方法。為了保持安全性，不能重複用於 MFA。',
   no_email_connector_warning:
@@ -44,6 +48,27 @@ const mfa = {
   no_email_connector_error: '沒有電郵連接器無法啟用電郁驗證碼 MFA。請先設定電郵連接器。',
   no_sms_connector_error: '沒有 SMS 連接器無法啟用 SMS 驗證碼 MFA。請先設定 SMS 連接器。',
   setup_link: '設定',
+  trusted_device: {
+    title: '受信任裝置',
+    description: '讓受信任的瀏覽器在目前 MFA 流程要求驗證時自動完成 MFA 驗證。',
+    enable_title: '啟用受信任裝置',
+    enable_description: '允許用戶完成合資格的 MFA 因素驗證後信任此瀏覽器。',
+    duration_title: '信任期限（天）',
+    duration_error: '請輸入 {{min}} 至 {{max}} 之間的整數。',
+    duration_note: '信任期限的變更只適用於之後加入的受信任裝置。',
+    organization_allow_title: '允許受信任裝置',
+    organization_allow_tip:
+      '組織只能收緊租戶的受信任裝置策略；租戶策略關閉時，組織不能啟用此功能。',
+    organization_allow_description: '允許此組織的成員使用受信任裝置完成驗證。',
+    organization_global_disabled: '請先在租戶 MFA 設定中啟用受信任裝置，再為此組織允許此功能。',
+    management_description:
+      '管理此使用者完成 MFA 後信任的瀏覽器。移除後，該瀏覽器下次登入時需要再次完成 MFA。',
+    management_hint: '最近的位置只供參考。',
+    management_empty: '此使用者沒有有效的受信任裝置。',
+    management_deletion_confirmation:
+      '確定要移除 {{name}} 嗎？該瀏覽器下次登入時需要再次完成 MFA。',
+    management_removed: '受信任裝置已移除。',
+  },
 };
 
 export default Object.freeze(mfa);

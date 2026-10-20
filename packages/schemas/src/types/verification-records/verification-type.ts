@@ -10,6 +10,7 @@ export enum VerificationType {
   EnterpriseSso = 'EnterpriseSso',
   TOTP = 'Totp',
   WebAuthn = 'WebAuthn',
+  SignInPasskey = 'SignInPasskey',
   BackupCode = 'BackupCode',
   NewPasswordIdentity = 'NewPasswordIdentity',
   OneTimeToken = 'OneTimeToken',

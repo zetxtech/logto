@@ -43,6 +43,8 @@ const paywall = {
     '{{count, number}} permissions per role of <planName/> limit reached. Upgrade plan to add additional roles and permissions. For any assistance, feel free to <a>contact us</a>.',
   saml_applications_oss:
     'The additional SAML app is available with the Logto Enterprise plan. Contact us if you need assistance.',
+  saml_applications_oss_limit_notice:
+    'Your open-source instance supports up to {{limit}} SAML applications. For more applications, explore <selfHostedPlans>self-hosted plans</selfHostedPlans> or use Logto Cloud.',
   logto_pricing_button_text: 'Logto Cloud Pricing',
   saml_applications:
     'The additional SAML app is available with the Logto Enterprise plan. Contact us if you need assistance.',
@@ -76,6 +78,8 @@ const paywall = {
     "Unlock advanced security features by upgrading to the Pro plan. Don't hesitate to <a>contact us</a> if you have any questions.",
   collect_user_profile:
     "Upgrade to a paid plan to collect additional user profile information during sign-up. Don't hesitate to <a>contact us</a> if you have any questions.",
+  passkey_sign_in:
+    "Upgrade to a paid plan for passkey sign-in functionality and premium benefits. Don't hesitate to <a>contact us</a> if you have any questions.",
 };
 
 export default Object.freeze(paywall);

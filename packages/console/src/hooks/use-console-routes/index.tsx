@@ -1,18 +1,19 @@
-import { condArray } from '@silverhand/essentials';
+import { condArray, joinPath } from '@silverhand/essentials';
 import { useMemo } from 'react';
-import { type RouteObject } from 'react-router-dom';
+import { Navigate, useParams, type RouteObject } from 'react-router-dom';
 import { safeLazy } from 'react-safe-lazy';
 
-import { isCloud, isDevFeaturesEnabled } from '@/consts/env';
+import { isCloud } from '@/consts/env';
+import useIsActionsEnabled from '@/hooks/use-is-actions-enabled';
 import NotFound from '@/pages/NotFound';
 
+import { actions } from './routes/actions';
 import { apiResources } from './routes/api-resources';
 import { applications } from './routes/applications';
 import { auditLogs } from './routes/audit-logs';
 import { connectors } from './routes/connectors';
 import { customizeJwt } from './routes/customize-jwt';
 import { enterpriseSso } from './routes/enterprise-sso';
-import { enterpriseSubscriptionRoute } from './routes/enterprise-subscription';
 import { mfa } from './routes/mfa';
 import { organizationTemplate } from './routes/organization-template';
 import { organizations } from './routes/organizations';
@@ -25,11 +26,12 @@ import { webhooks } from './routes/webhooks';
 
 const Dashboard = safeLazy(async () => import('@/pages/Dashboard'));
 const GetStarted = safeLazy(async () => import('@/pages/GetStarted'));
-const SigningKeys = safeLazy(async () => import('@/pages/SigningKeys'));
 const StorageSettings = safeLazy(async () => import('@/pages/StorageSettings'));
 
 export const useConsoleRoutes = () => {
   const tenantSettings = useTenantSettings();
+  const isActionsEnabled = useIsActionsEnabled();
+  const { tenantId } = useParams();
 
   const routeObjects: RouteObject[] = useMemo(
     () =>
@@ -45,19 +47,27 @@ export const useConsoleRoutes = () => {
         enterpriseSso,
         security,
         webhooks,
+        ...(isActionsEnabled ? [actions] : []),
         users,
         auditLogs,
         roles,
         organizationTemplate,
         organizations,
-        { path: 'signing-keys', element: <SigningKeys /> },
+        {
+          path: 'signing-keys',
+          // Deprecated page, redirect to oidc-configs in the tenant settings page.
+          element: (
+            <Navigate
+              replace
+              to={tenantId ? joinPath(tenantId, 'tenant-settings/oidc-configs') : '/'}
+            />
+          ),
+        },
         !isCloud && { path: 'storage-settings', element: <StorageSettings /> },
         tenantSettings,
-        // TODO: Remove dev features flag check when enterprise subscription is generally available
-        isCloud && isDevFeaturesEnabled && enterpriseSubscriptionRoute,
         customizeJwt
       ),
-    [tenantSettings]
+    [isActionsEnabled, tenantId, tenantSettings]
   );
 
   return routeObjects;

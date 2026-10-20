@@ -16,6 +16,143 @@
           }
         }
       }
+    },
+    "/api/systems/storage-provider": {
+      "get": {
+        "summary": "Get the global experience storage provider.",
+        "description": "Read the deployment-wide experience blobs storage-provider configuration, not a tenant-local setting. Available only on self-hosted deployments through the default or admin tenant. Requires an authenticated user (not a machine-to-machine application) with the all scope. The bearer JWT is additionally verified against the admin tenant's signing JWKS and issuer, must target the Management API audience of the addressed tenant, must contain the all scope, and must have a subject matching the authenticated user. A tenant-local issuer or signature is not sufficient, even if it is accepted for other Management API operations. The response can contain sensitive storage credentials and must not be logged or cached by clients or intermediaries; successful responses include Cache-Control: no-store.",
+        "responses": {
+          "200": {
+            "description": "The global experience blobs storage-provider configuration, including its credentials.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Sensitive storage credentials must not be cached.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No global experience blobs storage provider is configured."
+          },
+          "401": {
+            "description": "Missing or invalid Management API authentication, rejected by the upstream authentication middleware."
+          },
+          "403": {
+            "description": "The tenant is not default or admin, the authenticated principal is not a user with all scope, or the bearer JWT fails admin issuer, signing key, tenant Management API audience, subject, or all scope verification."
+          },
+          "501": {
+            "description": "Global storage-provider management is not supported on Logto Cloud."
+          }
+        }
+      },
+      "put": {
+        "summary": "Set the global experience storage provider.",
+        "description": "Create or replace the deployment-wide experience blobs storage-provider configuration and reload provider configurations. This is global configuration, not a tenant-local setting. Available only on self-hosted deployments through the default or admin tenant. Requires an authenticated user (not a machine-to-machine application) with the all scope. The bearer JWT is additionally verified against the admin tenant's signing JWKS and issuer, must target the Management API audience of the addressed tenant, must contain the all scope, and must have a subject matching the authenticated user. A tenant-local issuer or signature is not sufficient. The request and response can contain sensitive storage credentials and must not be logged or cached by clients or intermediaries; successful responses include Cache-Control: no-store.",
+        "requestBody": {
+          "description": "The storage-provider configuration for global experience blobs. Treat all provider credentials as secrets; do not log or cache this payload."
+        },
+        "responses": {
+          "200": {
+            "description": "The saved global experience blobs storage-provider configuration, including its credentials.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Sensitive storage credentials must not be cached.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The storage-provider request body is invalid."
+          },
+          "401": {
+            "description": "Missing or invalid Management API authentication, rejected by the upstream authentication middleware."
+          },
+          "403": {
+            "description": "The tenant is not default or admin, the authenticated principal is not a user with all scope, or the bearer JWT fails admin issuer, signing key, tenant Management API audience, subject, or all scope verification."
+          },
+          "501": {
+            "description": "Global storage-provider management is not supported on Logto Cloud."
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete the global experience storage providers.",
+        "description": "Delete both the deployment-wide experience blobs and experience zips storage-provider configurations and reload provider configurations. Does not delete the separate general storage-provider configuration. This is global configuration, not a tenant-local setting. Available only on self-hosted deployments through the default or admin tenant. Requires an authenticated user (not a machine-to-machine application) with the all scope. The bearer JWT is additionally verified against the admin tenant's signing JWKS and issuer, must target the Management API audience of the addressed tenant, must contain the all scope, and must have a subject matching the authenticated user. A tenant-local issuer or signature is not sufficient. The successful response has no body and includes Cache-Control: no-store; clients and intermediaries must not cache it.",
+        "responses": {
+          "204": {
+            "description": "The global experience blobs and experience zips storage-provider configurations have been deleted.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Storage-provider management responses must not be cached.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Management API authentication, rejected by the upstream authentication middleware."
+          },
+          "403": {
+            "description": "The tenant is not default or admin, the authenticated principal is not a user with all scope, or the bearer JWT fails admin issuer, signing key, tenant Management API audience, subject, or all scope verification."
+          },
+          "501": {
+            "description": "Global storage-provider management is not supported on Logto Cloud."
+          }
+        }
+      }
+    },
+    "/api/systems/license": {
+      "get": {
+        "summary": "Get the installed license.",
+        "description": "Get the license installed on this self-hosted deployment, i.e. the plan it grants, the entitlements it unlocks, its expiration, and its refresh/grace status. The license key itself is never returned. Returns 404 when no license is installed, and 501 on Logto Cloud.",
+        "responses": {
+          "200": {
+            "description": "The installed license."
+          },
+          "404": {
+            "description": "No license is installed on this deployment."
+          },
+          "501": {
+            "description": "Licenses are only available on self-hosted deployments."
+          }
+        }
+      },
+      "put": {
+        "summary": "Install a license.",
+        "description": "Install a license key on this self-hosted deployment, replacing the installed license if there is one. The key's signature is verified against the public key built into Logto before it is saved, and a key past its expiration is rejected as a stale copy. Returns 501 on Logto Cloud.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "license": {
+                    "description": "The license key to install, as issued by Logto Cloud."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The license has been installed."
+          },
+          "400": {
+            "description": "The license key is invalid or has been tampered with, or it has expired."
+          },
+          "501": {
+            "description": "Licenses are only available on self-hosted deployments."
+          }
+        }
+      }
     }
   }
 }

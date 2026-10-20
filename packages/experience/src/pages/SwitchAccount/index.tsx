@@ -10,12 +10,13 @@ import useApi from '@/hooks/use-api';
 import useErrorHandler from '@/hooks/use-error-handler';
 import useNavigateWithPreservedSearchParams from '@/hooks/use-navigate-with-preserved-search-params';
 import UserProfile from '@/pages/Consent/UserProfile';
+import { getRedirectUriOrigin } from '@/pages/Consent/util';
 import ErrorPage from '@/pages/ErrorPage';
 import Button from '@/shared/components/Button';
 import DynamicT from '@/shared/components/DynamicT';
 import LoadingLayer from '@/shared/components/LoadingLayer';
 import PageMeta from '@/shared/components/PageMeta';
-import { getBrandingLogoUrl } from '@/utils/logo';
+import { getBrandingLogoUrl } from '@/shared/utils/logo';
 
 import styles from './index.module.scss';
 
@@ -59,6 +60,9 @@ const SwitchAccount = () => {
     branding,
   } = experienceSettings;
   const logoUrl = getBrandingLogoUrl({ theme, branding, isDarkModeEnabled });
+  const redirectUriOrigin = consentData.redirectUri
+    ? getRedirectUriOrigin(consentData.redirectUri)
+    : undefined;
 
   return (
     <StaticPageLayout>
@@ -91,8 +95,10 @@ const SwitchAccount = () => {
         <div className={styles.linkButton}>
           <TextLink
             text="action.back_to_current_account"
-            onClick={async () => {
-              history.back();
+            onClick={() => {
+              if (redirectUriOrigin) {
+                window.location.assign(redirectUriOrigin);
+              }
             }}
           />
         </div>

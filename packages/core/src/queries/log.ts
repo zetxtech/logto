@@ -1,13 +1,9 @@
 import {
-  type token,
-  type hook,
+  type AuditLogPrefix,
   Logs,
   type HookExecutionStats,
   type Log,
-  type interaction,
-  type LogKeyUnknown,
-  type jwtCustomizer,
-  type saml,
+  type WebhookLogPrefix,
 } from '@logto/schemas';
 import { conditional, conditionalArray } from '@silverhand/essentials';
 import { sql } from '@silverhand/slonik';
@@ -20,23 +16,39 @@ import { conditionalSql, convertToIdentifiers } from '#src/utils/sql.js';
 
 const { table, fields } = convertToIdentifiers(Logs);
 
-export type AllowedKeyPrefix =
-  | hook.Type
-  | token.Type
-  | interaction.Prefix
-  | jwtCustomizer.Prefix
-  | saml.Prefix
-  | typeof LogKeyUnknown;
+type AllowedKeyPrefix = AuditLogPrefix | WebhookLogPrefix;
 
 type LogCondition = {
   logKey?: string;
   payload?: { applicationId?: string; userId?: string; hookId?: string };
-  startTimeExclusive?: number;
+  /** Inclusive lower bound on `createdAt`, in unix milliseconds. */
+  startTime?: number;
+  /**
+   * Inclusive upper bound on `createdAt`, in unix milliseconds. Internally the
+   * SQL adds 1ms so that rows with sub-millisecond precision (PostgreSQL stores
+   * timestamps at microsecond granularity) whose displayed `createdAt` rounds
+   * to this value are not excluded.
+   */
+  endTime?: number;
   includeKeyPrefix?: AllowedKeyPrefix[];
 };
 
+/**
+ * Bounds the rows counted to avoid a full `count(*)` traversal on tenants with
+ * very large `logs` tables. The inner subquery is capped at `LOGS_COUNT_CAP + 1`
+ * rows via `LIMIT`, so the outer `count(*)` never scans beyond that; a result
+ * exceeding `LOGS_COUNT_CAP` is then reported as capped. This sharply reduces the
+ * chance of hitting `statement_timeout`.
+ */
+const LOGS_COUNT_CAP = 10_000;
+
+type CountLogsResult = {
+  count: number;
+  isCapped?: boolean;
+};
+
 const buildLogConditionSql = (logCondition: LogCondition) =>
-  conditionalSql(logCondition, ({ logKey, payload, startTimeExclusive, includeKeyPrefix = [] }) => {
+  conditionalSql(logCondition, ({ logKey, payload, startTime, endTime, includeKeyPrefix = [] }) => {
     const keyPrefixFilter = conditional(
       includeKeyPrefix.length > 0 &&
         includeKeyPrefix.map((prefix) => sql`${fields.key} like ${`${prefix}%`}`)
@@ -53,11 +65,15 @@ const buildLogConditionSql = (logCondition: LogCondition) =>
           )
       ),
       conditionalSql(logKey, (logKey) => sql`${fields.key}=${logKey}`),
-      conditionalSql(
-        startTimeExclusive,
-        (startTimeExclusive) =>
-          sql`${fields.createdAt} > to_timestamp(${startTimeExclusive}::double precision / 1000)`
-      ),
+      // Use `!== undefined` (not `conditionalSql`) so a legitimate `start_time=0`
+      // or `end_time=0` window still applies — `conditionalSql` treats `0` as
+      // falsy and would silently drop the filter.
+      startTime === undefined
+        ? sql``
+        : sql`${fields.createdAt} >= to_timestamp(${startTime}::double precision / 1000)`,
+      endTime === undefined
+        ? sql``
+        : sql`${fields.createdAt} < to_timestamp(${endTime}::double precision / 1000) + interval '1 millisecond'`,
     ].filter(({ sql }) => sql);
 
     return subConditions.length > 0 ? sql`where ${sql.join(subConditions, sql` and `)}` : sql``;
@@ -65,13 +81,37 @@ const buildLogConditionSql = (logCondition: LogCondition) =>
 
 export const createLogQueries = (pool: CommonQueryMethods) => {
   const insertLog = buildInsertIntoWithPool(pool)(Logs);
+  const insertLogIfNotExists = buildInsertIntoWithPool(pool)(Logs, {
+    onConflict: { ignore: true },
+  });
 
-  const countLogs = async (condition: LogCondition) =>
-    pool.one<{ count: number }>(sql`
+  const countLogs = async (
+    condition: LogCondition,
+    options?: { capped?: boolean }
+  ): Promise<CountLogsResult> => {
+    if (!options?.capped) {
+      // Postgres returns a bigint for count(*), which Slonik surfaces as a string.
+      const { count } = await pool.one<{ count: string }>(sql`
+        select count(*)
+        from ${table}
+        ${buildLogConditionSql(condition)}
+      `);
+      return { count: Number(count) };
+    }
+
+    const cappedLimit = LOGS_COUNT_CAP + 1;
+    const { count } = await pool.one<{ count: string }>(sql`
       select count(*)
-      from ${table}
-      ${buildLogConditionSql(condition)}
+      from (
+        select 1
+        from ${table}
+        ${buildLogConditionSql(condition)}
+        limit ${cappedLimit}
+      ) s
     `);
+    const numericCount = Number(count);
+    return { count: numericCount, isCapped: numericCount > LOGS_COUNT_CAP };
+  };
 
   const findLogs = async (limit: number, offset: number, logCondition: LogCondition) =>
     pool.any<Log>(sql`
@@ -98,6 +138,7 @@ export const createLogQueries = (pool: CommonQueryMethods) => {
 
   return {
     insertLog,
+    insertLogIfNotExists,
     countLogs,
     findLogs,
     findLogById,

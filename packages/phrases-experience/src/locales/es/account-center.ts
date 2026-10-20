@@ -1,10 +1,21 @@
+/* eslint-disable max-lines -- Locale catalog mirrors the complete Account Center phrase schema. */
 const account_center = {
-  header: {
-    title: 'Centro de cuentas',
-  },
   home: {
     title: 'Página no encontrada',
     description: 'Esta página no está disponible.',
+  },
+  page: {
+    title: 'Cuenta',
+    security_title: 'Seguridad',
+    security_description: 'Cambia aquí la configuración de tu cuenta para garantizar su seguridad.',
+    profile_title: 'Información personal',
+    profile_description: 'Cambia tu información personal aquí.',
+    sidebar_personal_info: 'Información personal',
+    sidebar_security: 'Seguridad',
+    sidebar_sessions: 'Sesiones',
+    support: 'Soporte',
+    user_menu: 'Menú de usuario',
+    sign_out: 'Cerrar sesión',
   },
   verification: {
     title: 'Verificación de seguridad',
@@ -15,11 +26,14 @@ const account_center = {
     error_verify_failed: 'La verificación falló. Ingresa el código nuevamente.',
     verification_required: 'La verificación expiró. Vuelve a comprobar tu identidad.',
     try_another_method: 'Prueba otro método de verificación',
+    no_available_methods_title: 'No hay métodos de verificación disponibles',
+    no_available_methods_description:
+      'No tienes ningún método de verificación configurado. Primero agrega una contraseña, un correo electrónico o un número de teléfono a tu cuenta.',
   },
   password_verification: {
     title: 'Verifica la contraseña',
     description: 'Para proteger tu cuenta, ingresa tu contraseña para confirmar tu identidad.',
-    error_failed: 'La verificación falló. Revisa tu contraseña.',
+    error_failed: 'Contraseña incorrecta. Verifica tu entrada.',
   },
   verification_method: {
     password: {
@@ -58,20 +72,95 @@ const account_center = {
   username: {
     title: 'Establecer nombre de usuario',
     description: 'El nombre de usuario solo puede contener letras, números y guiones bajos.',
+    policy_description: '{{requirements}}',
     success: 'Nombre de usuario actualizado correctamente.',
+  },
+  security: {
+    add: 'Agregar',
+    change: 'Cambiar',
+    remove: 'Eliminar',
+    not_set: 'No establecido',
+    social_sign_in: 'Inicio de sesión social',
+    social_not_linked: 'No vinculado',
+    email_phone: 'Correo electrónico / Teléfono',
+    email: 'Correo electrónico',
+    phone: 'Teléfono',
+    password: 'Contraseña',
+    configured: 'Configurado',
+    not_configured: 'No configurado',
+    two_step_verification: 'Verificación de dos pasos',
+    authenticator_app: 'Aplicación de autenticación',
+    passkeys: 'Passkeys',
+    backup_codes: 'Códigos de respaldo',
+    email_verification_code: 'Código de verificación por correo',
+    phone_verification_code: 'Código de verificación por teléfono',
+    passkeys_count_one: '{{count}} passkey',
+    passkeys_count_other: '{{count}} passkeys',
+    backup_codes_count_one: '{{count}} código restante',
+    backup_codes_count_other: '{{count}} códigos restantes',
+    view: 'Ver',
+    manage: 'Gestionar',
+    turn_on_2_step_verification_description:
+      'Añade una capa extra de seguridad. Se te pedirá un segundo paso de verificación al iniciar sesión.',
+    turn_off_2_step_verification: 'Desactivar verificación en dos pasos',
+    turn_off_2_step_verification_description:
+      'Desactivar la verificación en dos pasos eliminará la capa extra de protección de tu cuenta al iniciar sesión. ¿Estás seguro de que quieres continuar?',
+    disable_2_step_verification: 'Desactivar',
+    no_verification_method_warning:
+      'No has añadido un segundo método de verificación. Añade al menos uno para activar la verificación en dos pasos al iniciar sesión.',
+    passkey_sign_in_prompt: 'Solicitar la configuración de un passkey',
+    passkey_sign_in_prompt_description:
+      'Cuando está activado, se te pedirá que configures un passkey para iniciar sesión de forma más rápida y segura.',
+    account_removal: 'Eliminación de la cuenta',
+    delete_your_account: 'Elimina tu cuenta',
+    delete_account: 'Eliminar cuenta',
+    remove_username_confirmation_title: 'Eliminar nombre de usuario',
+    remove_username_confirmation_description:
+      'Una vez eliminado, ya no podrás iniciar sesión con este nombre de usuario. ¿Estás seguro de que quieres continuar?',
+    remove_email_confirmation_title: 'Eliminar dirección de correo electrónico',
+    remove_email_confirmation_description:
+      'Una vez eliminada, ya no podrás iniciar sesión con esta dirección de correo electrónico. ¿Estás seguro de que quieres continuar?',
+    remove_phone_confirmation_title: 'Eliminar número de teléfono',
+    remove_phone_confirmation_description:
+      'Una vez eliminado, ya no podrás iniciar sesión con este número de teléfono. ¿Estás seguro de que quieres continuar?',
+    email_removed: 'Dirección de correo electrónico eliminada correctamente.',
+    phone_removed: 'Número de teléfono eliminado correctamente.',
+    username_removed: 'Nombre de usuario eliminado correctamente.',
+    trusted_devices: {
+      title: 'Dispositivos de confianza de MFA',
+      current_device: 'Dispositivo actual',
+      expires_on: 'Caduca el {{date}}',
+      unknown_location: 'Ubicación desconocida',
+      remove: 'Eliminar',
+      removed: 'Dispositivo de confianza eliminado correctamente.',
+      loading: 'Cargando...',
+      empty: 'No hay dispositivos de confianza.',
+      load_failed: 'No se pudieron cargar los dispositivos de confianza. Inténtalo de nuevo.',
+      retry: 'Reintentar',
+      remove_confirmation_title: '¿Eliminar dispositivo de confianza?',
+      remove_confirmation_description:
+        'Tendrás que completar la MFA de nuevo en este dispositivo la próxima vez que inicies sesión. Tu sesión actual seguirá activa.',
+    },
+  },
+  social: {
+    linked: 'Se vinculó {{connector}} correctamente.',
+    not_enabled:
+      'Este método de inicio de sesión social no está habilitado. Ponte en contacto con tu administrador para obtener ayuda.',
+    removed: 'Se eliminó {{connector}} correctamente.',
+    remove_confirmation_title: 'Eliminar cuenta social',
+    remove_confirmation_description:
+      'Si eliminas {{connector}}, es posible que no puedas volver a iniciar sesión con esta cuenta hasta que la agregues de nuevo.',
   },
   password: {
     title: 'Establecer contraseña',
     description: 'Crea una nueva contraseña para proteger tu cuenta.',
     success: 'Contraseña actualizada correctamente.',
   },
-
   code_verification: {
     send: 'Enviar código de verificación',
     resend: '¿Aún no lo recibes? <a>Reenviar código de verificación</a>',
-    resend_countdown: '¿Aún no lo recibes?<span> Reenvía después de {{seconds}} s.</span>',
+    resend_countdown: '¿Aún no lo recibes? Reenvía después de {{seconds}} s.',
   },
-
   email_verification: {
     title: 'Verifica tu correo electrónico',
     prepare_description:
@@ -81,7 +170,9 @@ const account_center = {
     description:
       'El código de verificación se ha enviado a tu correo {{email}}. Ingresa el código para continuar.',
     resend: '¿Aún no lo recibes? <a>Reenviar código de verificación</a>',
-    resend_countdown: '¿Aún no lo recibes?<span> Reenvía después de {{seconds}} s.</span>',
+    not_received: '¿Aún no lo recibes?',
+    resend_action: 'Reenviar código de verificación',
+    resend_countdown: '¿Aún no lo recibes? Reenvía después de {{seconds}} s.',
     error_send_failed: 'No se pudo enviar el código de verificación. Inténtalo de nuevo más tarde.',
     error_verify_failed: 'La verificación falló. Ingresa el código nuevamente.',
     error_invalid_code: 'El código de verificación no es válido o ha expirado.',
@@ -95,24 +186,26 @@ const account_center = {
     description:
       'El código de verificación se ha enviado a tu teléfono {{phone}}. Ingresa el código para continuar.',
     resend: '¿Aún no lo recibes? <a>Reenviar código de verificación</a>',
-    resend_countdown: '¿Aún no lo recibes?<span> Reenvía después de {{seconds}} s.</span>',
+    resend_countdown: '¿Aún no lo recibes? Reenvía después de {{seconds}} s.',
     error_send_failed: 'No se pudo enviar el código de verificación. Inténtalo de nuevo más tarde.',
     error_verify_failed: 'La verificación falló. Ingresa el código nuevamente.',
     error_invalid_code: 'El código de verificación no es válido o ha expirado.',
   },
   mfa: {
     totp_already_added:
-      'You have already added an authenticator app. Please remove the existing one first.',
+      'Ya has añadido una aplicación de autenticación. Elimina la existente primero.',
     totp_not_enabled:
-      'La aplicación de autenticación no está habilitada. Por favor, contacta a tu administrador para habilitarla.',
+      'La aplicación de autenticación OTP no está habilitada. Por favor, contacte a su administrador para obtener ayuda.',
     backup_code_already_added:
       'Ya tienes códigos de respaldo activos. Úsalos o elimínalos antes de generar nuevos.',
     backup_code_not_enabled:
-      'El código de respaldo no está habilitado. Contacta a tu administrador para habilitarlo.',
+      'El código de respaldo no está habilitado. Por favor, contacte a su administrador para obtener ayuda.',
     backup_code_requires_other_mfa:
       'Los códigos de respaldo requieren que se configure otro método MFA primero.',
     passkey_not_enabled:
-      'Passkey no está habilitado. Por favor, contacta a tu administrador para habilitarlo.',
+      'Passkey no está habilitado. Por favor, contacte a su administrador para obtener ayuda.',
+    passkey_already_registered:
+      'Esta passkey ya está registrada en tu cuenta. Por favor, utiliza un autenticador diferente.',
   },
   update_success: {
     default: {
@@ -131,7 +224,6 @@ const account_center = {
       title: '¡Nombre de usuario cambiado!',
       description: 'Tu nombre de usuario ha sido actualizado exitosamente.',
     },
-
     password: {
       title: '¡Contraseña cambiada!',
       description: 'Tu contraseña ha sido actualizada exitosamente.',
@@ -140,21 +232,17 @@ const account_center = {
       title: '¡Aplicación de autenticación añadida!',
       description: 'Tu aplicación de autenticación ha sido vinculada exitosamente a tu cuenta.',
     },
+    totp_replaced: {
+      title: '¡Aplicación autenticadora reemplazada!',
+      description: 'Tu aplicación autenticadora ha sido reemplazada exitosamente.',
+    },
     backup_code: {
       title: '¡Códigos de respaldo generados!',
       description: 'Tus códigos de respaldo se han guardado. Guárdalos en un lugar seguro.',
     },
-    backup_code_deleted: {
-      title: '¡Códigos de respaldo eliminados!',
-      description: 'Tus códigos de respaldo han sido eliminados de tu cuenta.',
-    },
     passkey: {
       title: '¡Passkey añadido!',
       description: 'Tu passkey se ha vinculado correctamente a tu cuenta.',
-    },
-    passkey_deleted: {
-      title: '¡Passkey eliminado!',
-      description: 'Tu passkey ha sido eliminado de tu cuenta.',
     },
     social: {
       title: '¡Cuenta social vinculada!',
@@ -168,9 +256,6 @@ const account_center = {
     copy_hint: 'Asegúrate de copiarlos y guardarlos en un lugar seguro.',
     generate_new_title: 'Generar nuevos códigos de respaldo',
     generate_new: 'Generar nuevos códigos de respaldo',
-    delete_confirmation_title: 'Eliminar tus códigos de respaldo',
-    delete_confirmation_description:
-      'Si eliminas estos códigos de respaldo, no podrás verificarte con ellos.',
   },
   passkey: {
     title: 'Passkeys',
@@ -179,16 +264,46 @@ const account_center = {
     never_used: 'Nunca',
     unnamed: 'Passkey sin nombre',
     renamed: 'Passkey renombrado correctamente.',
+    deleted: 'Passkey eliminado correctamente.',
     add_another_title: 'Añadir otro passkey',
     add_another_description:
       'Registra tu passkey usando biometría del dispositivo, llaves de seguridad (ej. YubiKey) u otros métodos disponibles.',
     add_passkey: 'Añadir un passkey',
-    delete_confirmation_title: 'Eliminar passkey',
-    delete_confirmation_description:
-      '¿Estás seguro de que deseas eliminar "{{name}}"? Ya no podrás usar este passkey para iniciar sesión.',
+    delete_confirmation_title: 'Eliminar tu passkey',
+    delete_confirmation_description: 'Si eliminas este passkey, no podrás verificar con él.',
     rename_passkey: 'Renombrar passkey',
-    rename_description: 'Ingresa un nuevo nombre para este passkey.',
+    rename_description: 'Introduce un nuevo nombre para esta passkey.',
+    name_this_passkey: 'Nombrar esta passkey del dispositivo',
+    name_passkey_description:
+      'Has verificado correctamente este dispositivo para la autenticación en dos pasos. Personaliza el nombre para reconocerlo si tienes varias claves.',
+    name_input_label: 'Nombre',
+  },
+  sessions: {
+    page_title: 'Sesiones',
+    page_description: 'Administra tus sesiones activas y aplicaciones de terceros autorizadas.',
+    title: 'Sesiones',
+    current_session: 'Sesión actual',
+    signed_in_at: 'Inicio de sesión {{date}}',
+    revoke_session: 'Cerrar sesión',
+    revoke_session_title: 'Cerrar sesión',
+    revoke_session_description:
+      'Esto cerrará la sesión y revocará todo el acceso asociado. ¿Estás seguro de que deseas continuar?',
+    no_other_sessions: 'No hay otras sesiones activas.',
+    loading: 'Cargando...',
+    third_party_apps_title: 'Aplicaciones de terceros',
+    no_third_party_apps: 'No hay aplicaciones de terceros autorizadas.',
+    third_party_apps_load_failed:
+      'No se pudieron cargar las aplicaciones de terceros. Inténtalo de nuevo.',
+    granted_at: 'Autorizado {{date}}',
+    dynamic_app: 'Aplicación dinámica',
+    client_id: 'ID de cliente: {{clientId}}',
+    revoke_grant: 'Eliminar',
+    revoke_grant_title: 'Eliminar acceso de aplicación de terceros',
+    revoke_grant_description:
+      'Esto revocará el acceso otorgado a esta aplicación. Los tokens de acceso emitidos previamente pueden seguir siendo válidos hasta que expiren. ¿Estás seguro de que deseas continuar?',
+    revoke_grant_failed: 'Error al revocar algunos permisos. Por favor, inténtalo de nuevo.',
   },
 };
 
 export default Object.freeze(account_center);
+/* eslint-enable max-lines */

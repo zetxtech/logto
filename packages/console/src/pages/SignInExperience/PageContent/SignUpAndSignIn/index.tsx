@@ -1,10 +1,11 @@
-import type { SignInExperience } from '@logto/schemas';
+import { type SignInExperience } from '@logto/schemas';
 
 import PageMeta from '@/components/PageMeta';
 
 import SignInExperienceTabWrapper from '../components/SignInExperienceTabWrapper';
 
 import AdvancedOptions from './AdvancedOptions';
+import PasskeySignInForm from './PasskeySignInForm';
 import SignInForm from './SignInForm';
 import SignUpFrom from './SignUpForm';
 import SocialSignInForm from './SocialSignInForm';
@@ -23,7 +24,8 @@ function SignUpAndSignIn({ isActive, data }: Props) {
       <SignUpFrom signInExperience={data} />
       <SignInForm signInExperience={data} />
       <SocialSignInForm />
-      <AdvancedOptions />
+      <PasskeySignInForm />
+      <AdvancedOptions signInExperience={data} />
     </SignInExperienceTabWrapper>
   );
 }

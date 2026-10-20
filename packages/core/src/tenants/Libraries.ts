@@ -1,3 +1,5 @@
+import { ActionLibrary } from '#src/libraries/action.js';
+import { createApplicationAccessControlLibrary } from '#src/libraries/application-access-control.js';
 import { createApplicationLibrary } from '#src/libraries/application.js';
 import { type CloudConnectionLibrary } from '#src/libraries/cloud-connection.js';
 import type { ConnectorLibrary } from '#src/libraries/connector.js';
@@ -6,6 +8,7 @@ import { createDomainLibrary } from '#src/libraries/domain.js';
 import { createHookLibrary } from '#src/libraries/hook/index.js';
 import { JwtCustomizerLibrary } from '#src/libraries/jwt-customizer.js';
 import type { LogtoConfigLibrary } from '#src/libraries/logto-config.js';
+import { OidcPrivateKeyLibrary } from '#src/libraries/oidc-private-key.js';
 import { createOneTimeTokenLibrary } from '#src/libraries/one-time-token.js';
 import { OrganizationInvitationLibrary } from '#src/libraries/organization-invitation.js';
 import { createPasscodeLibrary } from '#src/libraries/passcode.js';
@@ -14,11 +17,15 @@ import { createProtectedAppLibrary } from '#src/libraries/protected-app.js';
 import { QuotaLibrary } from '#src/libraries/quota.js';
 import { createRoleScopeLibrary } from '#src/libraries/role-scope.js';
 import { createSamlApplicationsLibrary } from '#src/libraries/saml-application/saml-applications.js';
+import { createSamlSsoConnectorSigningKeyLibrary } from '#src/libraries/saml-sso-connector-signing-key.js';
 import { createScopeLibrary } from '#src/libraries/scope.js';
+import { createSessionLibrary } from '#src/libraries/session/index.js';
 import { createSignInExperienceLibrary } from '#src/libraries/sign-in-experience/index.js';
 import { createSocialLibrary } from '#src/libraries/social.js';
 import { createSsoConnectorLibrary } from '#src/libraries/sso-connector.js';
 import { type SubscriptionLibrary } from '#src/libraries/subscription.js';
+import { createTrustedDevicePolicyLibrary } from '#src/libraries/trusted-device-policy.js';
+import { createTrustedDeviceLibrary } from '#src/libraries/trusted-device.js';
 import { createUserLibrary } from '#src/libraries/user.js';
 import { createVerificationStatusLibrary } from '#src/libraries/verification-status.js';
 
@@ -28,20 +35,30 @@ export default class Libraries {
   users = createUserLibrary(this.tenantId, this.queries);
   phrases = createPhraseLibrary(this.queries);
   hooks = createHookLibrary(this.queries);
+  actions = new ActionLibrary(
+    this.tenantId,
+    this.logtoConfigs,
+    this.subscription,
+    this.cloudConnection
+  );
+
   scopes = createScopeLibrary(this.queries);
   socials = createSocialLibrary(this.queries, this.connectors);
   jwtCustomizers = new JwtCustomizerLibrary(
+    this.tenantId,
     this.queries,
-    this.logtoConfigs,
     this.cloudConnection,
+    this.subscription,
     this.users,
     this.scopes
   );
 
   passcodes = createPasscodeLibrary(this.queries, this.connectors);
+  applicationAccessControl = createApplicationAccessControlLibrary(this.queries);
   applications = createApplicationLibrary(this.queries);
   verificationStatuses = createVerificationStatusLibrary(this.queries);
   samlApplications = createSamlApplicationsLibrary(this.queries);
+  samlSsoConnectorSigningKeys = createSamlSsoConnectorSigningKeyLibrary(this.queries);
   roleScopes = createRoleScopeLibrary(this.queries);
   domains = createDomainLibrary(this.queries);
   protectedApps = createProtectedAppLibrary(this.queries);
@@ -61,7 +78,8 @@ export default class Libraries {
     this.queries,
     this.connectors,
     this.ssoConnectors,
-    this.queries.wellKnownCache
+    this.queries.wellKnownCache,
+    this.subscription
   );
 
   organizationInvitations = new OrganizationInvitationLibrary(
@@ -70,7 +88,19 @@ export default class Libraries {
     this.connectors
   );
 
+  oidcPrivateKeys = new OidcPrivateKeyLibrary(this.queries);
+
   customProfileFields = createCustomProfileFieldsLibrary(this.queries);
+
+  trustedDevicePolicy = createTrustedDevicePolicyLibrary(this.queries);
+
+  trustedDevices = createTrustedDeviceLibrary(
+    this.tenantId,
+    this.queries.trustedDevices,
+    this.trustedDevicePolicy
+  );
+
+  session = createSessionLibrary(this.queries);
 
   constructor(
     public readonly tenantId: string,

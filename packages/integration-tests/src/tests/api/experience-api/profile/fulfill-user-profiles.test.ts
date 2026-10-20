@@ -8,6 +8,7 @@ import {
 import { authenticator } from 'otplib';
 
 import { createUserMfaVerification, deleteUser, getUser } from '#src/api/admin-user.js';
+import { updateSignInExperience } from '#src/api/sign-in-experience.js';
 import { initExperienceClient, logoutClient, processSession } from '#src/helpers/client.js';
 import {
   clearConnectorsByTypes,
@@ -27,7 +28,7 @@ import {
   resetMfaSettings,
 } from '#src/helpers/sign-in-experience.js';
 import { generateNewUserProfile, UserApiTest } from '#src/helpers/user.js';
-import { generateEmail, generateNationalPhoneNumber } from '#src/utils.js';
+import { generateEmail, generateNationalPhoneNumber, generatePassword } from '#src/utils.js';
 
 describe('Fulfill User Profiles', () => {
   const userApi = new UserApiTest();
@@ -84,7 +85,10 @@ describe('Fulfill User Profiles', () => {
       }
     );
 
-    await expectRejects(client.updateProfile({ type: 'password', value: 'password' }), {
+    const newPassword = generatePassword();
+    const passwordForUpdate = newPassword === password ? `${newPassword}_1` : newPassword;
+
+    await expectRejects(client.updateProfile({ type: 'password', value: passwordForUpdate }), {
       status: 422,
       code: 'user.password_exists_in_profile',
     });
@@ -179,9 +183,11 @@ describe('Fulfill User Profiles', () => {
   describe('MFA verification status is required', () => {
     beforeAll(async () => {
       await enableMandatoryMfaWithTotpAndBackupCode();
+      await updateSignInExperience({ adaptiveMfa: { enabled: false } });
     });
     afterAll(async () => {
       await resetMfaSettings();
+      await updateSignInExperience({ adaptiveMfa: { enabled: false } });
     });
 
     it('should throw 422 if the mfa is enabled but not verified', async () => {

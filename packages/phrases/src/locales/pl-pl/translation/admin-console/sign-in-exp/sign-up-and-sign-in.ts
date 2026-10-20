@@ -19,6 +19,13 @@ const sign_up_and_sign_in = {
     set_a_password_option: 'Utwórz hasło',
     verify_at_sign_up_option: 'Weryfikuj podczas rejestracji',
     social_only_creation_description: '(Stosuje się tylko do tworzenia kont społecznościowych)',
+    collect_user_profile: 'Zbieraj profil użytkownika',
+    add_profile_fields: 'Dodaj pola profilu',
+    profile_fields_hint: {
+      not_in_list: 'Nie ma na liście?',
+      set_up: 'Skonfiguruj',
+      go_to: 'inne pola profilu teraz.',
+    },
   },
   sign_in: {
     title: 'LOGOWANIE',
@@ -49,9 +56,26 @@ const sign_up_and_sign_in = {
       set_up_more: 'Ustaw',
       go_to: 'inne łączniki społecznościowe teraz.',
     },
-    automatic_account_linking: 'Automatyczne łączenie kont',
-    automatic_account_linking_label:
-      'Gdy jest włączone, jeśli użytkownik zaloguje się za pomocą tożsamości społecznościowej, która jest nowa w systemie, a istnieje jedno istniejące konto z tym samym identyfikatorem (np. adres e-mail), Logto automatycznie połączy konto z tożsamością społecznościową zamiast prosić użytkownika o powiązanie konta.',
+    settings_title: 'Doświadczenie korzystania z logowania społecznościowego',
+    automatic_account_linking: 'Automatycznie łącz konta z tym samym identyfikatorem',
+    automatic_account_linking_tip:
+      'Po włączeniu, jeśli użytkownik zaloguje się z nową tożsamością społecznościową i istnieje dokładnie jedno istniejące konto z tym samym identyfikatorem (np. adres e-mail), Logto automatycznie połączy tożsamość społecznościową z tym kontem. Użytkownik nie zostanie zapytany o to, czy połączyć konta.',
+    required_sign_up_identifiers:
+      'Wymagaj od użytkowników podania brakującego identyfikatora rejestracji',
+    required_sign_up_identifiers_tip:
+      'Po włączeniu użytkownicy logujący się za pośrednictwem dostawców społecznościowych muszą wypełnić wszelkie brakujące wymagane identyfikatory rejestracji (takie jak e-mail) przed zakończeniem rejestracji. \n\nJeśli jest wyłączone, użytkownicy mogą kontynuować bez podawania brakujących identyfikatorów, nawet jeśli konto społecznościowe ich nie zsynchronizowało.',
+  },
+  passkey_sign_in: {
+    title: 'LOGOWANIE PASSKEY',
+    passkey_sign_in: 'Logowanie Passkey',
+    enable_passkey_sign_in_description:
+      'Umożliwia użytkownikom szybki i bezpieczny dostęp do aplikacji za pomocą Passkey (WebAuthn), używając biometrii lub klucza bezpieczeństwa itp.',
+    prompts: 'Monity Passkey',
+    show_passkey_button: 'Pokaż przycisk "Kontynuuj z Passkey" na stronie logowania',
+    show_passkey_button_tip:
+      'Wyłączenie przycisku "Kontynuuj z Passkey" sprawia, że przepływ logowania jest oparty na identyfikatorze, pokazując opcje hasła i Passkey w następnym kroku.',
+    allow_autofill:
+      'Zezwalaj na monity i autouzupełnianie zarejestrowanych Passkey w polach identyfikatora',
   },
   tip: {
     set_a_password: 'Unikatowe hasło dla nazwy użytkownika jest konieczne.',
@@ -86,6 +110,41 @@ const sign_up_and_sign_in = {
     unknown_session_redirect_url: 'Nieznany URL przekierowania sesji',
     unknown_session_redirect_url_tip:
       'Czasami Logto może nie rozpoznać sesji użytkownika na stronie logowania, na przykład gdy sesja wygasa lub użytkownik dodaje stronę logowania do zakładek lub udostępnia link do logowania. Domyślnie pojawia się błąd 404 „nieznana sesja”. Aby poprawić doświadczenia użytkowników, ustaw domyślny URL na przekierowanie użytkowników z powrotem do Twojej aplikacji i ponowne rozpoczęcie uwierzytelniania.',
+  },
+  username_policy: {
+    title: 'Zasady nazwy użytkownika',
+    description:
+      'Dostosuj wymagania dotyczące nazwy użytkownika, w tym długość, dozwolone znaki i rozróżnianie wielkości liter.',
+    manage_button: 'Zarządzaj',
+    modal_title: 'Zasady nazwy użytkownika',
+    modal_description: 'Dostosuj wymagania dotyczące nazwy użytkownika dla użytkowników końcowych.',
+    length: {
+      title: 'Długość nazwy użytkownika',
+      minimum: 'Minimum',
+      maximum: 'Maksimum',
+      min_greater_than_max: 'Minimalna długość nie może być większa niż maksymalna długość.',
+    },
+    allowed_chars: {
+      title: 'Dozwolone typy znaków',
+      uppercase: 'Wielkie litery (A-Z)',
+      lowercase: 'Małe litery (a-z)',
+      numbers: 'Cyfry (0-9)',
+      underscore: 'Podkreślenia (_)',
+      no_valid_leading_char:
+        'Same cyfry są niedozwolone. Włącz co najmniej jedną z opcji: wielkie litery, małe litery lub podkreślenia.',
+      no_char_selected: 'Wybierz co najmniej jeden typ znaków.',
+    },
+    case_sensitive: {
+      title: 'Nazwy użytkownika z rozróżnianiem wielkości liter',
+      description:
+        'Traktuj wielkie i małe litery jako różne. „user123” i „User123” są traktowane jako różne nazwy użytkownika.',
+    },
+    case_conflicts: {
+      title: 'Wykryto istniejące konflikty nazw użytkownika',
+      description:
+        'Niektóre nazwy użytkownika będą kolidować, jeśli rozróżnianie wielkości liter zostanie wyłączone. Rozwiąż poniższe {{count}} grup konfliktów przed zapisaniem.',
+      sample_title: 'Konfliktujące nazwy użytkownika',
+    },
   },
 };
 

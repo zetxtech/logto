@@ -77,6 +77,9 @@ describe('skipMfaOnSignIn user setting', () => {
 
       // Now set MFA policy to Mandatory (this should override the user setting)
       await updateSignInExperience({
+        adaptiveMfa: {
+          enabled: false,
+        },
         mfa: {
           factors: [MfaFactor.TOTP],
           policy: MfaPolicy.Mandatory,

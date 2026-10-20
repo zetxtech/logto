@@ -3,7 +3,6 @@ import {
   LogtoJwtTokenKeyType,
   type JwtCustomizerTestRequestBody,
 } from '@logto/schemas';
-import { ConsoleLog } from '@logto/shared';
 import { pickDefault } from '@logto/shared/esm';
 import { pick } from '@silverhand/essentials';
 
@@ -30,12 +29,7 @@ describe('configs JWT customizer routes', () => {
     undefined,
     { logtoConfigs: logtoConfigQueries },
     undefined,
-    {
-      jwtCustomizers: {
-        deployJwtCustomizerScript: jest.fn(),
-        undeployJwtCustomizerScript: jest.fn(),
-      },
-    },
+    undefined,
     mockLogtoConfigsLibrary
   );
 
@@ -49,33 +43,28 @@ describe('configs JWT customizer routes', () => {
   });
 
   it('PUT /configs/jwt-customizer/:tokenType should add a record successfully', async () => {
+    const payload = {
+      ...mockJwtCustomizerConfigForAccessToken.value,
+      blockIssuanceOnError: true,
+    };
+
     logtoConfigQueries.getRowsByKeys.mockResolvedValueOnce({
       ...mockLogtoConfigRows,
       rows: [],
       rowCount: 0,
     });
-    mockLogtoConfigsLibrary.upsertJwtCustomizer.mockResolvedValueOnce(
-      mockJwtCustomizerConfigForAccessToken
-    );
-    const response = await routeRequester
-      .put(`/configs/jwt-customizer/access-token`)
-      .send(mockJwtCustomizerConfigForAccessToken.value);
-
-    expect(tenantContext.libraries.jwtCustomizers.deployJwtCustomizerScript).toHaveBeenCalledWith(
-      expect.any(ConsoleLog),
-      {
-        key: LogtoJwtTokenKey.AccessToken,
-        value: mockJwtCustomizerConfigForAccessToken.value,
-        useCase: 'production',
-      }
-    );
+    mockLogtoConfigsLibrary.upsertJwtCustomizer.mockResolvedValueOnce({
+      ...mockJwtCustomizerConfigForAccessToken,
+      value: payload,
+    });
+    const response = await routeRequester.put(`/configs/jwt-customizer/access-token`).send(payload);
 
     expect(mockLogtoConfigsLibrary.upsertJwtCustomizer).toHaveBeenCalledWith(
       LogtoJwtTokenKey.AccessToken,
-      mockJwtCustomizerConfigForAccessToken.value
+      payload
     );
     expect(response.status).toEqual(201);
-    expect(response.body).toEqual(mockJwtCustomizerConfigForAccessToken.value);
+    expect(response.body).toEqual(payload);
   });
 
   it('PUT /configs/jwt-customizer/:tokenType should update a record successfully', async () => {
@@ -105,15 +94,6 @@ describe('configs JWT customizer routes', () => {
     const response = await routeRequester
       .patch('/configs/jwt-customizer/access-token')
       .send(mockJwtCustomizerConfigForAccessToken.value);
-
-    expect(tenantContext.libraries.jwtCustomizers.deployJwtCustomizerScript).toHaveBeenCalledWith(
-      expect.any(ConsoleLog),
-      {
-        key: LogtoJwtTokenKey.AccessToken,
-        value: mockJwtCustomizerConfigForAccessToken.value,
-        useCase: 'production',
-      }
-    );
 
     expect(mockLogtoConfigsLibrary.updateJwtCustomizer).toHaveBeenCalledWith(
       LogtoJwtTokenKey.AccessToken,
@@ -147,17 +127,13 @@ describe('configs JWT customizer routes', () => {
 
   it('DELETE /configs/jwt-customizer/:tokenType should delete the record', async () => {
     const response = await routeRequester.delete('/configs/jwt-customizer/client-credentials');
-    expect(tenantContext.libraries.jwtCustomizers.undeployJwtCustomizerScript).toHaveBeenCalledWith(
-      expect.any(ConsoleLog),
-      LogtoJwtTokenKey.ClientCredentials
-    );
     expect(logtoConfigQueries.deleteJwtCustomizer).toHaveBeenCalledWith(
       LogtoJwtTokenKey.ClientCredentials
     );
     expect(response.status).toEqual(204);
   });
 
-  it('POST /configs/jwt-customizer/test should not call cloud connection client post', async () => {
+  it('POST /configs/jwt-customizer/test should not call cloud connection client post (non-cloud)', async () => {
     jest.spyOn(tenantContext.cloudConnection, 'getClient').mockResolvedValue(mockCloudClient);
     const clientPostSpy = jest.spyOn(mockCloudClient, 'post');
 
@@ -166,18 +142,10 @@ describe('configs JWT customizer routes', () => {
       script: mockJwtCustomizerConfigForClientCredentials.value.script,
       environmentVariables: mockJwtCustomizerConfigForClientCredentials.value.environmentVariables,
       token: {},
+      context: { application: { id: 'my-app' } },
     };
 
     await routeRequester.post('/configs/jwt-customizer/test').send(payload);
-
-    expect(tenantContext.libraries.jwtCustomizers.deployJwtCustomizerScript).toHaveBeenCalledWith(
-      expect.any(ConsoleLog),
-      {
-        key: LogtoJwtTokenKey.ClientCredentials,
-        value: payload,
-        useCase: 'test',
-      }
-    );
 
     expect(clientPostSpy).toHaveBeenCalledTimes(0);
 

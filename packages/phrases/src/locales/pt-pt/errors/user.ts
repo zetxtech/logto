@@ -1,5 +1,15 @@
 const user = {
+  id_already_in_use: 'Este ID de utilizador já está em uso.',
   username_already_in_use: 'Este nome de utilizador já está em uso.',
+  username_starts_with_number: 'O nome de utilizador não pode começar com um número.',
+  username_invalid_charset_hard:
+    'O nome de utilizador só pode conter letras, números e sublinhados.',
+  username_too_short: 'O nome de utilizador é muito curto.',
+  username_too_long: 'O nome de utilizador é muito longo.',
+  username_uppercase_not_allowed: 'O nome de utilizador não pode conter letras maiúsculas.',
+  username_lowercase_not_allowed: 'O nome de utilizador não pode conter letras minúsculas.',
+  username_numbers_not_allowed: 'O nome de utilizador não pode conter números.',
+  username_underscore_not_allowed: 'O nome de utilizador não pode conter sublinhados.',
   email_already_in_use: 'Este email já está associado a uma conta existente.',
   phone_already_in_use: 'Este número de telefone já está associado a uma conta existente.',
   invalid_email: 'Endereço de email inválido.',
@@ -7,6 +17,7 @@ const user = {
   email_not_exist: 'O endereço de email ainda não foi registado.',
   phone_not_exist: 'O número de telefone ainda não foi registado.',
   identity_not_exist: 'A conta social ainda não foi registada.',
+  sso_identity_not_exist: 'A conta empresarial SSO ainda não foi registada.',
   identity_already_in_use: 'A conta social foi registada.',
   social_account_exists_in_profile: 'A conta social já foi associada a este perfil.',
   cannot_delete_self: 'Não se pode remover a si mesmo.',
@@ -30,6 +41,7 @@ const user = {
   role_exists: 'O id da função {{roleId}} já foi adicionado a este utilizador.',
   invalid_role_type:
     'Tipo de função inválido, não é possível atribuir uma função máquina a máquina ao utilizador.',
+  suggest_mfa: 'Para maior segurança da conta, recomendamos que vincules MFA à tua conta.',
   missing_mfa: 'Precisas de vincular MFA adicional antes de iniciares sessão.',
   totp_already_in_use: 'TOTP já está em uso.',
   backup_code_already_in_use: 'Código de backup já está em uso.',
@@ -42,6 +54,8 @@ const user = {
     'Nome de utilizador é um identificador obrigatório, não podes defini-lo como nulo.',
   email_or_phone_required:
     'Endereço de email ou número de telefone é um identificador obrigatório, pelo menos um é necessário.',
+  last_sign_in_method_required:
+    'Tens de manter pelo menos um método de início de sessão disponível na tua conta.',
   email_required:
     'Endereço de email é um identificador obrigatório, não podes defini-lo como nulo.',
   phone_required:
@@ -50,6 +64,7 @@ const user = {
     'O utilizador não tem uma identidade empresarial ligada ao ID do conector SSO especificado: {{ ssoConnectorId }}.',
   identity_not_exists_in_current_user:
     'A identidade especificada não existe na conta do utilizador atual. Por favor, vincule a identidade antes de prosseguir.',
+  passkey_preferred: 'Crie uma passkey para simplificar o seu processo de início de sessão.',
 };
 
 export default Object.freeze(user);

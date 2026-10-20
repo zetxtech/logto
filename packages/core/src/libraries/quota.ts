@@ -1,4 +1,4 @@
-import { ConnectorType } from '@logto/schemas';
+import { adminTenantId, ConnectorType } from '@logto/schemas';
 
 import { EnvSet } from '#src/env-set/index.js';
 import RequestError from '#src/errors/RequestError/index.js';
@@ -16,9 +16,11 @@ import {
 } from '#src/utils/subscription/types.js';
 
 import {
+  isSystemUsageKey,
   type UsageKey,
   type EntityBasedUsageKey,
   type NumericUsageKey,
+  isQuotaUsageKey,
   type SystemUsageKey,
   type QuotaUsageKey,
   isBooleanQuotaUsageKey,
@@ -143,8 +145,60 @@ export class QuotaLibrary {
    * });
    * ```
    */
-  guardTenantUsageByKey: GuardTenantUsageByKeyFunction = async (_key, _options = {}) => {
-    // All quota checks are bypassed to unlock all Cloud/Enterprise features
+  guardTenantUsageByKey: GuardTenantUsageByKeyFunction = async (
+    key,
+    { entityId, consumeUsageCount = 1 } = {}
+  ) => {
+    const { isCloud } = EnvSet.values;
+
+    if (!isCloud) {
+      /**
+       * Self-hosted plans: the SAML application cap and the IdP-initiated SSO entitlement are the
+       * only limits enforced outside Cloud, and both follow the installed license (the OSS default
+       * without one). Every other key is a Cloud only quota.
+       */
+      if (key === 'samlApplicationsLimit') {
+        await this.assertSelfHostedSamlApplicationsLimit(consumeUsageCount);
+      }
+
+      if (key === 'idpInitiatedSsoEnabled') {
+        await this.assertSelfHostedIdpInitiatedSsoEntitlement();
+      }
+      return;
+    }
+
+    // Admin tenant is not subject to quota & system limits
+    if (this.tenantId === adminTenantId) {
+      return;
+    }
+
+    const subscriptionData = await this.subscription.getSubscriptionData();
+
+    const tenantUsageQuery = new TenantUsageQuery(
+      this.tenantId,
+      this.queries,
+      this.connectorLibrary
+    );
+
+    if (isSystemUsageKey(key)) {
+      await this.assertSystemLimit({
+        key,
+        entityId,
+        subscriptionData,
+        tenantUsageQuery,
+        consumeUsageCount,
+      });
+    }
+
+    if (isQuotaUsageKey(key)) {
+      await this.assertQuotaLimit({
+        key,
+        entityId,
+        subscriptionData,
+        tenantUsageQuery,
+        consumeUsageCount,
+      });
+    }
   };
 
   reportSubscriptionUpdatesUsage = async (key: keyof SubscriptionUsage) => {
@@ -152,6 +206,11 @@ export class QuotaLibrary {
 
     // Cloud only feature, skip in non-cloud environments
     if (!isCloud) {
+      return;
+    }
+
+    // Admin tenant is not subject to subscription updates reporting
+    if (this.tenantId === adminTenantId) {
       return;
     }
 
@@ -178,6 +237,56 @@ export class QuotaLibrary {
     isEnterprisePlan: boolean,
     key: keyof SubscriptionQuota
   ) => isReportablePlan(planId, isEnterprisePlan) && isReportSubscriptionUpdatesUsageKey(key);
+
+  /**
+   * Enforce the SAML application cap of a self-hosted deployment: `samlApplicationsLimit` of the
+   * installed license, or the OSS default (`ossDefaultQuota`) without one. `null` means unlimited.
+   *
+   * Keeps the `application.saml.reach_oss_limit` error OSS has always answered with.
+   */
+  private readonly assertSelfHostedSamlApplicationsLimit = async (consumeUsageCount: number) => {
+    const {
+      quota: { samlApplicationsLimit: limit },
+    } = await this.subscription.getSelfHostedSubscription();
+
+    if (limit === null) {
+      return;
+    }
+
+    const usage = await this.queries.tenantUsage.getSelfComputedUsageByKey(
+      this.tenantId,
+      'samlApplicationsLimit',
+      // eslint-disable-next-line unicorn/no-useless-undefined -- The usage query signature requires an explicit entity ID, which tenant-level keys leave undefined.
+      undefined
+    );
+
+    assertThat(
+      usage + consumeUsageCount <= limit,
+      new RequestError({ code: 'application.saml.reach_oss_limit', status: 403, limit })
+    );
+  };
+
+  /**
+   * Enforce the `idpInitiatedSso` entitlement of a self-hosted deployment: granted by the installed
+   * license, locked under the OSS default (`ossDefaultQuota`) without one or once the license's
+   * refresh grace has run out.
+   *
+   * Answers with the same `subscription.limit_exceeded` error a Cloud plan without the feature gets.
+   */
+  private readonly assertSelfHostedIdpInitiatedSsoEntitlement = async () => {
+    const {
+      quota: { idpInitiatedSso },
+    } = await this.subscription.getSelfHostedSubscription();
+
+    assertThat(
+      idpInitiatedSso,
+      new RequestError({
+        code: 'subscription.limit_exceeded',
+        status: 403,
+        data: { key: 'idpInitiatedSsoEnabled' },
+      })
+    );
+  };
 
   private readonly assertSystemLimit = async ({
     key,

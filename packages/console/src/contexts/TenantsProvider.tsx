@@ -30,7 +30,11 @@ export enum GlobalRoute {
   Onboarding = '/onboarding',
   AcceptInvitation = '/accept',
   Profile = '/profile',
-  HandleSocial = '/handle-social',
+  ConsoleSso = '/console-sso',
+  SelfHostedLicenses = '/self-hosted-licenses',
+
+  EnterpriseSubscription = '/subscriptions',
+  DeleteAccount = '/delete-account',
 }
 
 const reservedRoutes: Readonly<string[]> = Object.freeze([

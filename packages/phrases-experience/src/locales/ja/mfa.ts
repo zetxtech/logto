@@ -18,6 +18,10 @@ const mfa = {
   verify_phone_verification_code_description: '電話に送信されたコードを入力',
   send_to_email: '{{identifier}} に送信',
   send_to_phone: '{{identifier}} に送信',
+  onboarding: '2段階認証を有効にする',
+  onboarding_description:
+    '2段階認証でアカウントを保護します。パスキー、認証アプリ（OTP）、SMS確認コード、バックアップコードの中から1つ以上を選択してください。',
+  enable_mfa: '2段階認証を有効にする',
   add_mfa_factors: '2段階認証を追加',
   add_mfa_description:
     '2段階認証が有効になっています。安全なサインインのために第二の認証方法を選択してください。',
@@ -27,6 +31,7 @@ const mfa = {
   verify_mfa_description:
     'このアカウントでは2段階認証が有効になっています。アイデンティティを確認するための第二の方法を選択してください。',
   add_authenticator_app: '認証アプリを追加',
+  replace_authenticator_app: '認証アプリを置き換え',
   step: 'ステップ{{step, number}}：{{content}}',
   scan_qr_code: 'このQRコードをスキャン',
   scan_qr_code_description:
@@ -51,6 +56,8 @@ const mfa = {
   save_backup_code_description:
     '2段階認証中に他の方法で問題が発生した場合、これらのバックアップコードのいずれかを使用してアカウントにアクセスできます。各コードは一度だけ使用できます。',
   backup_code_hint: '必ずコピーして安全な場所に保存してください。',
+  new_backup_codes_generated:
+    '新しいバックアップコードが古いコードに置き換わりました。できるだけ早く安全な場所に保存してください。',
   enter_a_backup_code: 'バックアップコードを入力',
   enter_backup_code_description:
     '初めて2段階認証が有効になったときに保存したバックアップコードを入力してください。',
@@ -61,6 +68,14 @@ const mfa = {
   verify_via_passkey: 'パスキーで確認',
   verify_via_passkey_description:
     'デバイスのパスワードまたは生体認証、QRコードのスキャン、YubiKeyなどのUSBセキュリティキーを使用してパスキーで確認します。',
+  trust_this_device_title: 'このデバイスを信頼する',
+  trust_this_device_description:
+    '今後このデバイスでサインインする際に、MFA 検証をスキップできます。',
+  trust_this_device_one: 'このデバイスを {{count}} 日間信頼する',
+  trust_this_device_two: 'このデバイスを {{count}} 日間信頼する',
+  trust_this_device_few: 'このデバイスを {{count}} 日間信頼する',
+  trust_this_device_many: 'このデバイスを {{count}} 日間信頼する',
+  trust_this_device_other: 'このデバイスを {{count}} 日間信頼する',
   secret_key_copied: '秘密鍵がコピーされました。',
   backup_code_copied: 'バックアップコードがコピーされました。',
   webauthn_not_ready: 'WebAuthnはまだ準備ができていません。後でもう一度試してください。',

@@ -20,6 +20,13 @@ const sign_up_and_sign_in = {
     verify_at_sign_up_option: "Vérifier lors de l'inscription",
     social_only_creation_description:
       "(Ceci s'applique à la création de compte uniquement via un réseau social)",
+    collect_user_profile: 'Collecter le profil utilisateur',
+    add_profile_fields: 'Ajouter des champs de profil',
+    profile_fields_hint: {
+      not_in_list: 'Pas dans la liste ?',
+      set_up: 'Configurer',
+      go_to: "d'autres champs de profil maintenant.",
+    },
   },
   sign_in: {
     title: 'CONNEXION',
@@ -52,9 +59,27 @@ const sign_up_and_sign_in = {
       set_up_more: 'Configurer',
       go_to: "d'autres connecteurs sociaux maintenant.",
     },
-    automatic_account_linking: 'Lien automatique de compte',
-    automatic_account_linking_label:
-      "Lorsqu'elle est activée, si un utilisateur se connecte avec une identité sociale nouvelle pour le système, et qu'il existe exactement un compte existant avec le même identificateur (par exemple, l'adresse e-mail), Logto liera automatiquement le compte à l'identité sociale au lieu d'inviter l'utilisateur à lier son compte.",
+    settings_title: 'Expérience de connexion sociale',
+    automatic_account_linking: 'Lier automatiquement les comptes avec le même identifiant',
+    automatic_account_linking_tip:
+      "Lors de l'activation, si un utilisateur se connecte avec une nouvelle identité sociale et qu'il y a exactement un compte existant avec le même identifiant (par exemple, une adresse e-mail), Logto liera automatiquement l'identité sociale à ce compte. L'utilisateur ne sera pas invité à choisir s'il souhaite lier les comptes.",
+    required_sign_up_identifiers:
+      "Exiger des utilisateurs qu'ils fournissent l'identifiant d'inscription manquant",
+    required_sign_up_identifiers_tip:
+      "Lors de l'activation, les utilisateurs se connectant via des fournisseurs sociaux doivent remplir tout identifiant d'inscription manquant requis (tel qu'un e-mail) avant de terminer leur connexion.\n\nSi désactivé, les utilisateurs peuvent continuer sans fournir les identifiants manquants, même si le compte social ne les a pas synchronisés.",
+  },
+  passkey_sign_in: {
+    title: "CONNEXION PAR CLÉ D'ACCÈS",
+    passkey_sign_in: "Connexion par clé d'accès",
+    enable_passkey_sign_in_description:
+      "Permettre aux utilisateurs d'accéder rapidement et en toute sécurité à l'application via une clé d'accès (WebAuthn), en utilisant la biométrie ou une clé de sécurité, etc.",
+    prompts: "Invites de clé d'accès",
+    show_passkey_button:
+      'Afficher le bouton "Continuer avec la clé d\'accès" sur la page de connexion',
+    show_passkey_button_tip:
+      "La désactivation du bouton \"Continuer avec la clé d'accès\" rend le flux de connexion basé sur l'identifiant en premier, affichant les options de mot de passe et de clé d'accès à l'étape suivante.",
+    allow_autofill:
+      "Autoriser l'invitation et le remplissage automatique des clés d'accès enregistrées dans les champs d'identifiant",
   },
   tip: {
     set_a_password:
@@ -90,6 +115,43 @@ const sign_up_and_sign_in = {
     unknown_session_redirect_url: 'URL de redirection de session inconnue',
     unknown_session_redirect_url_tip:
       "Parfois, Logto peut ne pas reconnaître la session d’un utilisateur sur la page de connexion, comme lorsque la session expire ou que l’utilisateur met en signet ou partage le lien de connexion. Par défaut, une erreur 404 de “session inconnue” apparaît. Pour améliorer l'expérience utilisateur, définissez une URL de secours pour rediriger les utilisateurs vers votre application et redémarrer l'authentification.",
+  },
+  username_policy: {
+    title: 'Politique de nom d’utilisateur',
+    description:
+      'Personnalisez les exigences relatives au nom d’utilisateur, notamment la longueur, les caractères autorisés et la sensibilité à la casse.',
+    manage_button: 'Gérer',
+    modal_title: 'Politique de nom d’utilisateur',
+    modal_description:
+      'Personnalisez les exigences de nom d’utilisateur pour vos utilisateurs finaux.',
+    length: {
+      title: 'Longueur du nom d’utilisateur',
+      minimum: 'Minimum',
+      maximum: 'Maximum',
+      min_greater_than_max:
+        'La longueur minimale ne peut pas être supérieure à la longueur maximale.',
+    },
+    allowed_chars: {
+      title: 'Types de caractères autorisés',
+      uppercase: 'Lettres majuscules (A-Z)',
+      lowercase: 'Lettres minuscules (a-z)',
+      numbers: 'Chiffres (0-9)',
+      underscore: 'Traits de soulignement (_)',
+      no_valid_leading_char:
+        'Les chiffres seuls ne sont pas autorisés. Activez au moins l’une des options : majuscules, minuscules ou traits de soulignement.',
+      no_char_selected: 'Sélectionnez au moins un type de caractère.',
+    },
+    case_sensitive: {
+      title: 'Noms d’utilisateur sensibles à la casse',
+      description:
+        'Traiter les lettres majuscules et minuscules comme distinctes. « user123 » et « User123 » sont considérés comme des noms d’utilisateur différents.',
+    },
+    case_conflicts: {
+      title: 'Conflits de noms d’utilisateur existants détectés',
+      description:
+        'Certains noms d’utilisateur entreraient en conflit si la sensibilité à la casse est désactivée. Résolvez les {{count}} groupes en conflit ci-dessous avant d’enregistrer.',
+      sample_title: 'Noms d’utilisateur en conflit',
+    },
   },
 };
 

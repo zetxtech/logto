@@ -1,3 +1,5 @@
+import concurrent_device_limit from './concurrent-device-limit.js';
+
 const application_details = {
   page_title: 'รายละเอียดแอปพลิเคชัน',
   back_to_applications: 'กลับไปยังแอปพลิเคชัน',
@@ -43,6 +45,8 @@ const application_details = {
     'URI สำหรับ redirect หลังจากผู้ใช้ลงชื่อเข้าใช้ (ไม่ว่าจะสำเร็จหรือไม่) ดูข้อมูลเพิ่มเติมใน OpenID Connect <a>AuthRequest</a>',
   mixed_redirect_uri_warning:
     'ประเภทแอปพลิเคชันของคุณไม่เข้ากันกับ Redirect URI อย่างน้อยหนึ่งรายการ ซึ่งไม่เป็นไปตามแนวทางที่แนะนำและแนะนำให้ตั้งค่า Redirect URIs ให้สอดคล้องกัน',
+  wildcard_redirect_uri_warning:
+    'Wildcard Redirect URI ไม่ใช่มาตรฐาน OIDC และอาจเพิ่มพื้นที่การโจมตี ใช้ด้วยความระมัดระวังและควรใช้ Redirect URI ที่แน่นอนเมื่อเป็นไปได้',
   post_sign_out_redirect_uri: 'Post sign-out redirect URI',
   post_sign_out_redirect_uris: 'Post sign-out redirect URIs',
   post_sign_out_redirect_uri_placeholder: 'https://your.website.com/home',
@@ -75,6 +79,17 @@ const application_details = {
   backchannel_logout_uri_session_required: 'ต้องใช้เซสชันหรือไม่?',
   backchannel_logout_uri_session_required_description:
     'เมื่อเปิดใช้งาน RP ต้องมี claim `sid` (session ID) ใน logout token เพื่อระบุเซสชัน RP กับ OP เมื่อใช้ `backchannel_logout_uri`',
+  token_exchange: 'การแลกเปลี่ยนโทเคน',
+  token_exchange_description: 'จัดการการตั้งค่าการแลกเปลี่ยนโทเคนสำหรับแอปพลิเคชันนี้',
+  allow_token_exchange: 'อนุญาตการแลกเปลี่ยนโทเคน',
+  allow_token_exchange_description:
+    'อนุญาตให้แอปพลิเคชันนี้เริ่มคำขอแลกเปลี่ยนโทเคน จำเป็นสำหรับ <impersonationLink>การสวมรอยผู้ใช้</impersonationLink> และ <patLink>โทเคนการเข้าถึงส่วนบุคคล</patLink>.',
+  allow_token_exchange_public_client_warning:
+    'ไม่แนะนำให้เปิดใช้การแลกเปลี่ยนโทเคนสำหรับไคลเอนต์สาธารณะ (แอปหน้าเดียว / แอปเนทีฟ) ไคลเอนต์สาธารณะไม่สามารถเก็บข้อมูลรับรองอย่างปลอดภัย ซึ่งอาจทำให้แอปพลิเคชันของคุณเสี่ยงต่อการสวมรอยโทเคน.',
+  device_flow_tag: 'โฟลว์อุปกรณ์',
+  device_flow_notification:
+    'แอปนี้เปิดใช้งาน OAuth 2.0 Device Authorization Flow สำหรับอุปกรณ์ที่มีข้อจำกัดในการป้อนข้อมูลหรือแอปแบบ headless (เช่น ทีวี, CLI) ผู้ใช้จะทำการเข้าสู่ระบบบนอุปกรณ์อื่นโดยการป้อนรหัสอุปกรณ์หรือสแกน QR โค้ด <a>เรียนรู้เพิ่มเติม</a>',
+  device_flow_try_demo: 'ลองใช้เดโม',
   delete_description:
     'การดำเนินการนี้ไม่สามารถย้อนกลับได้ จะลบแอปพลิเคชันนี้อย่างถาวร กรุณากรอกชื่อแอปพลิเคชัน <span>{{name}}</span> เพื่อยืนยัน',
   enter_your_application_name: 'กรอกชื่อแอปพลิเคชันของคุณ',
@@ -105,6 +120,43 @@ const application_details = {
   field_custom_data_tip:
     'ข้อมูลเพิ่มเติมที่ไม่อยู่ในคุณสมบัติแอปที่กำหนดไว้ล่วงหน้าเช่น ข้อมูลธุรกิจหรือการตั้งค่าเฉพาะ',
   custom_data_invalid: 'ข้อมูลกำหนดเองต้องเป็น JSON object ที่ถูกต้อง',
+  access_control: {
+    name: 'กฎ',
+    title: 'การควบคุมการเข้าถึง',
+    description: 'ปรับแต่งกฎของคุณสำหรับการควบคุมการเข้าถึงระดับแอป',
+    enable: 'เปิดใช้งานการควบคุมการเข้าถึงระดับแอป',
+    enable_description:
+      'เปิดใช้งานการควบคุมการเข้าถึงแบบละเอียดเพื่อจำกัดว่าผู้ใช้ใดสามารถเข้าถึงแอปพลิเคชันนี้ได้ หากปิดใช้งาน ผู้ใช้ที่ลงทะเบียนทั้งหมดในระบบจะสามารถเข้าถึงได้',
+    enable_without_rules_notice:
+      'เพิ่มกฎการเข้าถึงอย่างน้อยหนึ่งข้อก่อนเปิดใช้งานการควบคุมการเข้าถึง',
+    load_error: 'โหลดกฎการควบคุมการเข้าถึงไม่สำเร็จ',
+    custom_allow_rules: 'กฎอนุญาตแบบกำหนดเอง',
+    custom_allow_rules_description:
+      'สร้างกฎเพื่อให้ผู้ใช้ที่มีคุณลักษณะบางอย่างสามารถเข้าถึงได้โดยอัตโนมัติ ต้องมีกฎอย่างน้อยหนึ่งข้อเมื่อเปิดใช้งาน',
+    rules: 'กฎการเข้าถึง',
+    add_rules: 'เพิ่มกฎ',
+    rules_description: 'ผู้ใช้สามารถเข้าถึงแอปนี้ได้เมื่อตรงกับกฎที่กำหนดไว้ข้อใดข้อหนึ่ง',
+    empty_rules_description: 'ยังไม่ได้กำหนดค่ากฎใด ๆ',
+    delete_rule_confirmation: 'คุณแน่ใจหรือไม่ว่าต้องการลบกฎนี้?',
+    rule_table_rules: 'กฎ',
+    rule_table_description: 'คำอธิบาย',
+    rule_table_users: 'ผู้ใช้',
+    rule_table_members: 'สมาชิก',
+    rule_table_user_id: 'ID ผู้ใช้',
+    rule_count: '{{count}} กฎ',
+    rule_count_other: '{{count}} กฎ',
+    rule_users: 'ผู้ใช้',
+    rule_users_description: 'ผู้ใช้ที่ระบุสามารถเข้าถึงแอปนี้ได้',
+    rule_roles: 'บทบาท',
+    rule_user_roles: 'บทบาทผู้ใช้',
+    rule_user_roles_description: 'ผู้ใช้ที่ได้รับบทบาทผู้ใช้ที่เลือกสามารถเข้าถึงแอปนี้ได้',
+    rule_organizations: 'องค์กร',
+    rule_organizations_description:
+      'สมาชิกปัจจุบันและอนาคตทั้งหมดขององค์กรที่เลือกสามารถเข้าถึงแอปนี้ได้',
+    rule_organization_roles: 'บทบาทองค์กร',
+    rule_organization_roles_description:
+      'สมาชิกที่มีบทบาทองค์กรที่เลือกในองค์กรที่เลือกสามารถเข้าถึงแอปนี้ได้',
+  },
   branding: {
     name: 'การสร้างแบรนด์',
     description: 'ปรับแต่งโลโก้แอปและสีแบรนด์สำหรับประสบการณ์ในระดับแอป',
@@ -242,6 +294,13 @@ const application_details = {
     email_address: 'อีเมล',
     email_address_description: 'ใช้อีเมลเป็น Name ID',
   },
+  saml_idp_authentication: {
+    always_force_authn: 'บังคับการตรวจสอบตัวตนเสมอ',
+    always_force_authn_description:
+      'บังคับให้ผู้ใช้ลงชื่อเข้าใช้อีกครั้งทุกครั้งที่เข้าใช้แอปพลิเคชันนี้ แม้ว่าจะมีเซสชัน Logto อยู่แล้วก็ตาม',
+    always_force_authn_tip:
+      'เมื่อเปิดใช้งาน Logto จะบังคับให้ผู้ใช้ลงชื่อเข้าใช้อีกครั้งสำหรับแอปพลิเคชันนี้เสมอ เมื่อปิดใช้งาน จะใช้เซสชัน Logto ที่มีอยู่เว้นแต่ผู้ให้บริการต้องการการตรวจสอบตัวตนใหม่ด้วย ForceAuthn.',
+  },
   saml_encryption_config: {
     encrypt_assertion: 'เข้ารหัส SAML assertion',
     encrypt_assertion_description: 'เมื่อเปิดใช้งาน SAML assertion จะถูกเข้ารหัส',
@@ -265,6 +324,7 @@ const application_details = {
     col_sp_claims: 'ชื่อค่าของแอปของคุณ',
     add_button: 'เพิ่มอีกหนึ่งรายการ',
   },
+  concurrent_device_limit,
 };
 
 export default Object.freeze(application_details);

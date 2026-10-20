@@ -19,6 +19,13 @@ const sign_up_and_sign_in = {
     set_a_password_option: 'Create your password',
     verify_at_sign_up_option: 'Verify at sign-up',
     social_only_creation_description: '(This apply to social only account creation)',
+    collect_user_profile: 'Collect user profile',
+    add_profile_fields: 'Add profile fields',
+    profile_fields_hint: {
+      not_in_list: 'Not in the list?',
+      set_up: 'Set up',
+      go_to: 'other profile fields now.',
+    },
   },
   sign_in: {
     title: 'SIGN IN',
@@ -48,9 +55,24 @@ const sign_up_and_sign_in = {
       set_up_more: 'Set up',
       go_to: 'other social connectors now.',
     },
-    automatic_account_linking: 'Automatic account linking',
-    automatic_account_linking_label:
-      'When switched on, if a user signs in with a social identity that is new to the system, and there is exactly one existing account with the same identifier (e.g., email), Logto will automatically link the account with the social identity instead of prompting the user for account linking.',
+    settings_title: 'Social sign-in experience',
+    automatic_account_linking: 'Automatically link accounts with the same identifier',
+    automatic_account_linking_tip:
+      'When enabled, if a user signs in with a new social identity and there is exactly one existing account with the same identifier (e.g., an email address), Logto will automatically link the social identity to that account. The user will not be asked to choose whether to link accounts.',
+    required_sign_up_identifiers: 'Require users to provide missing sign-up identifier',
+    required_sign_up_identifiers_tip:
+      'When enabled, users logging in via social providers must fill in any missing required sign-up identifier (such as email) before completing their login. \n\nIf disabled, users can proceed without providing missing identifiers, even if the social account didn’t sync them.',
+  },
+  passkey_sign_in: {
+    title: 'PASSKEY SIGN-IN',
+    passkey_sign_in: 'Passkey sign-in',
+    enable_passkey_sign_in_description:
+      'Enable users to quickly and securely access the application via Passkey (WebAuthn), using biometrics or security key, etc.',
+    prompts: 'Passkey prompts',
+    show_passkey_button: 'Show “Continue with passkey” button on the sign-in page',
+    show_passkey_button_tip:
+      'Disabling “Continue with passkey” button makes the sign-in flow identifier-first, showing password and passkey options on the next step.',
+    allow_autofill: 'Allow prompting and autofill of registered passkeys in identifier fields',
   },
   tip: {
     set_a_password: 'A unique set of a password to your username is a must.',
@@ -85,6 +107,41 @@ const sign_up_and_sign_in = {
     unknown_session_redirect_url: 'Unknown session redirect URL',
     unknown_session_redirect_url_tip:
       'Sometimes, Logto may not recognize a user’s session on the sign-in page, like when a session expires or the user bookmarks or shares the sign-in link. By default, an “unknown session” 404 error appears. To enhance user experience, set a fallback URL to redirect users back to your app and restart authentication.',
+  },
+  username_policy: {
+    title: 'Username policy',
+    description:
+      'Customize username requirements, including length, allowed characters, and case sensitivity.',
+    manage_button: 'Manage',
+    modal_title: 'Username policy',
+    modal_description: 'Customize username requirements for your end-users.',
+    length: {
+      title: 'Username length',
+      minimum: 'Minimum',
+      maximum: 'Maximum',
+      min_greater_than_max: 'The minimum length cannot be greater than the maximum length.',
+    },
+    allowed_chars: {
+      title: 'Allowed character types',
+      uppercase: 'Uppercase letters (A-Z)',
+      lowercase: 'Lowercase letters (a-z)',
+      numbers: 'Numbers (0-9)',
+      underscore: 'Underscores (_)',
+      no_valid_leading_char:
+        'Numbers alone aren’t allowed. Enable at least one of uppercase, lowercase, or underscores.',
+      no_char_selected: 'Select at least one character type.',
+    },
+    case_sensitive: {
+      title: 'Case-sensitive usernames',
+      description:
+        'Treat uppercase and lowercase letters as distinct. ‘user123’ and ‘User123’ are treated as different usernames.',
+    },
+    case_conflicts: {
+      title: 'Existing username conflicts detected',
+      description:
+        'Some usernames would collide if case sensitivity is turned off. Resolve the {{count}} conflicting group(s) below before saving.',
+      sample_title: 'Conflicting usernames',
+    },
   },
 };
 

@@ -1,5 +1,6 @@
 import { createMockUtils } from '@logto/shared/esm';
 import camelcaseKeys from 'camelcase-keys';
+import { type CamelCaseKeys } from 'camelcase-keys';
 
 import {
   SsoConnectorConfigErrorCodes,
@@ -10,6 +11,9 @@ import {
   oidcConfigResponseGuard,
   oidcAuthorizationResponseGuard,
   oidcTokenResponseGuard,
+  type BasicOidcConnectorConfig,
+  type BaseOidcConfig,
+  type OidcConfigResponse,
 } from '../types/oidc.js';
 
 const { jest } = import.meta;
@@ -18,24 +22,29 @@ const getMock = jest.fn();
 const postMock = jest.fn();
 
 class MockHttpError {
-  constructor(public response: { body: unknown }) {}
+  constructor(public response: { body: unknown; statusCode: number }) {}
 }
 
+const gotMock = {
+  get: getMock,
+  post: postMock,
+  // `outbound-request.js` derives its SSRF-protected instance from `got.extend()`.
+  extend: () => gotMock,
+};
+
 mockEsm('got', () => ({
-  got: {
-    get: getMock,
-    post: postMock,
-  },
+  got: gotMock,
   HTTPError: MockHttpError,
 }));
 
 const { fetchOidcConfig, fetchToken } = await import('./utils.js');
 
 const issuer = 'https://example.com';
-const oidcConfig = {
+const oidcConfig: Required<BasicOidcConnectorConfig> = {
   clientId: 'clientId',
   clientSecret: 'clientSecret',
   scope: 'openid',
+  trustUnverifiedEmail: false,
   issuer,
 };
 const oidcConfigResponse = {
@@ -45,22 +54,58 @@ const oidcConfigResponse = {
   jwks_uri: 'https://example.com/jwks',
   issuer,
 };
-const oidcConfigResponseCamelCase = camelcaseKeys(oidcConfigResponse);
+const oidcConfigResponseCamelCase: CamelCaseKeys<OidcConfigResponse> =
+  camelcaseKeys(oidcConfigResponse);
+
+const baseOidcConfig: BaseOidcConfig = {
+  ...oidcConfig,
+  ...oidcConfigResponseCamelCase,
+};
 
 describe('fetchOidcConfig', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
   it('should throw connector error if the discovery endpoint is not found', async () => {
-    getMock.mockRejectedValueOnce(new MockHttpError({ body: 'invalid endpoint' }));
+    getMock.mockRejectedValueOnce(new MockHttpError({ body: 'invalid endpoint', statusCode: 404 }));
 
     await expect(fetchOidcConfig(issuer)).rejects.toMatchError(
       new SsoConnectorError(SsoConnectorErrorCodes.InvalidConfig, {
         config: { issuer },
         message: SsoConnectorConfigErrorCodes.FailToFetchConfig,
-        error: 'invalid endpoint',
+        error: { statusCode: 404, body: 'invalid endpoint' },
       })
     );
-    expect(getMock).toBeCalledWith(`${issuer}/.well-known/openid-configuration`, {
-      responseType: 'json',
-    });
+    expect(getMock).toBeCalledWith(`${issuer}/.well-known/openid-configuration`);
+  });
+
+  it('should keep a transport error readable instead of serializing it to an empty object', async () => {
+    getMock.mockRejectedValueOnce(new Error('hostname resolves to a special-use IP address'));
+
+    await expect(fetchOidcConfig(issuer)).rejects.toMatchError(
+      new SsoConnectorError(SsoConnectorErrorCodes.InvalidConfig, {
+        config: { issuer },
+        message: SsoConnectorConfigErrorCodes.FailToFetchConfig,
+        error: 'Error: hostname resolves to a special-use IP address',
+      })
+    );
+  });
+
+  it('should not double the slash when the issuer ends with one', async () => {
+    getMock.mockResolvedValueOnce({ body: JSON.stringify(oidcConfigResponse) });
+
+    await expect(fetchOidcConfig(`${issuer}/`)).resolves.toEqual(oidcConfigResponseCamelCase);
+    expect(getMock).toBeCalledWith(`${issuer}/.well-known/openid-configuration`);
+  });
+
+  it('should keep the issuer path when appending the discovery path', async () => {
+    getMock.mockResolvedValueOnce({ body: JSON.stringify(oidcConfigResponse) });
+
+    await expect(fetchOidcConfig(`${issuer}/tenant/`)).resolves.toEqual(
+      oidcConfigResponseCamelCase
+    );
+    expect(getMock).toBeCalledWith(`${issuer}/tenant/.well-known/openid-configuration`);
   });
 
   it('should throw connector error if the discovery endpoint returns invalid config', async () => {
@@ -69,7 +114,7 @@ describe('fetchOidcConfig', () => {
     };
 
     getMock.mockResolvedValueOnce({
-      body,
+      body: JSON.stringify(body),
     });
 
     const result = oidcConfigResponseGuard.safeParse(body);
@@ -89,7 +134,7 @@ describe('fetchOidcConfig', () => {
 
   it('should return the config if the discovery endpoint returns valid config', async () => {
     getMock.mockResolvedValueOnce({
-      body: oidcConfigResponse,
+      body: JSON.stringify(oidcConfigResponse),
     });
 
     await expect(fetchOidcConfig(issuer)).resolves.toEqual(oidcConfigResponseCamelCase);
@@ -120,16 +165,7 @@ describe('fetchToken', () => {
       throw new Error('invalid test case');
     }
 
-    await expect(
-      fetchToken(
-        {
-          ...oidcConfig,
-          ...oidcConfigResponseCamelCase,
-        },
-        data,
-        redirectUri
-      )
-    ).rejects.toMatchError(
+    await expect(fetchToken(baseOidcConfig, data, redirectUri)).rejects.toMatchError(
       new SsoConnectorError(SsoConnectorErrorCodes.InvalidRequestParameters, {
         url: oidcConfigResponseCamelCase.tokenEndpoint,
         params: data,
@@ -141,21 +177,14 @@ describe('fetchToken', () => {
   });
 
   it('should throw connector error if the token endpoint throws HTTPError', async () => {
-    postMock.mockRejectedValueOnce(new MockHttpError({ body: 'invalid response' }));
+    postMock.mockRejectedValueOnce(
+      new MockHttpError({ body: 'invalid response', statusCode: 400 })
+    );
 
-    await expect(
-      fetchToken(
-        {
-          ...oidcConfig,
-          ...oidcConfigResponseCamelCase,
-        },
-        data,
-        redirectUri
-      )
-    ).rejects.toMatchError(
+    await expect(fetchToken(baseOidcConfig, data, redirectUri)).rejects.toMatchError(
       new SsoConnectorError(SsoConnectorErrorCodes.AuthorizationFailed, {
         message: 'Fail to fetch token',
-        error: 'invalid response',
+        error: { statusCode: 400, body: 'invalid response' },
       })
     );
 
@@ -187,16 +216,7 @@ describe('fetchToken', () => {
       body: JSON.stringify(body),
     });
 
-    await expect(
-      fetchToken(
-        {
-          ...oidcConfig,
-          ...oidcConfigResponseCamelCase,
-        },
-        data,
-        redirectUri
-      )
-    ).rejects.toMatchError(
+    await expect(fetchToken(baseOidcConfig, data, redirectUri)).rejects.toMatchError(
       new SsoConnectorError(SsoConnectorErrorCodes.AuthorizationFailed, {
         message: 'Invalid token response',
         response: JSON.stringify(body),
@@ -210,15 +230,6 @@ describe('fetchToken', () => {
       body: JSON.stringify(tokenResponse),
     });
 
-    await expect(
-      fetchToken(
-        {
-          ...oidcConfig,
-          ...oidcConfigResponseCamelCase,
-        },
-        data,
-        redirectUri
-      )
-    ).resolves.toEqual(tokenResponse);
+    await expect(fetchToken(baseOidcConfig, data, redirectUri)).resolves.toEqual(tokenResponse);
   });
 });

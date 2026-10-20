@@ -20,6 +20,13 @@ const sign_up_and_sign_in = {
     verify_at_sign_up_option: 'Verificar al registrarse',
     social_only_creation_description:
       '(Esto se aplica solo a la creación de cuentas mediante redes sociales)',
+    collect_user_profile: 'Recopilar perfil de usuario',
+    add_profile_fields: 'Agregar campos de perfil',
+    profile_fields_hint: {
+      not_in_list: '¿No está en la lista?',
+      set_up: 'Configura',
+      go_to: 'otros campos de perfil ahora.',
+    },
   },
   sign_in: {
     title: 'INICIAR SESIÓN',
@@ -52,9 +59,27 @@ const sign_up_and_sign_in = {
       set_up_more: 'Configura',
       go_to: 'otros conectores sociales ahora.',
     },
-    automatic_account_linking: 'Vinculación automática de cuenta',
-    automatic_account_linking_label:
-      'Cuando está activada, si un usuario inicia sesión con una identidad social que es nueva para el sistema y hay exactamente una cuenta existente con el mismo identificador (por ejemplo, correo electrónico), Logto vinculará automáticamente la cuenta con la identidad social en lugar de solicitar al usuario la vinculación de la cuenta.',
+    settings_title: 'Experiencia de inicio de sesión social',
+    automatic_account_linking: 'Vincular automáticamente las cuentas con el mismo identificador',
+    automatic_account_linking_tip:
+      'Cuando está habilitado, si un usuario inicia sesión con una nueva identidad social y existe exactamente una cuenta con el mismo identificador (por ejemplo, una dirección de correo electrónico), Logto vinculará automáticamente la identidad social a esa cuenta. No se le pedirá al usuario que elija si desea vincular cuentas.',
+    required_sign_up_identifiers:
+      'Requerir a los usuarios que proporcionen identificadores de registro faltantes',
+    required_sign_up_identifiers_tip:
+      'Cuando está habilitado, los usuarios que inicien sesión a través de proveedores sociales deben completar cualquier identificador de registro faltante (como el correo electrónico) antes de completar su inicio de sesión.\n\nSi está deshabilitado, los usuarios pueden proceder sin proporcionar identificadores faltantes, incluso si la cuenta social no los sincronizó.',
+  },
+  passkey_sign_in: {
+    title: 'INICIO DE SESIÓN CON PASSKEY',
+    passkey_sign_in: 'Inicio de sesión con Passkey',
+    enable_passkey_sign_in_description:
+      'Permitir a los usuarios acceder rápida y seguramente a la aplicación mediante Passkey (WebAuthn), utilizando biometría o clave de seguridad, etc.',
+    prompts: 'Indicaciones de Passkey',
+    show_passkey_button:
+      'Mostrar el botón "Continuar con Passkey" en la página de inicio de sesión',
+    show_passkey_button_tip:
+      'Deshabilitar el botón "Continuar con Passkey" hace que el flujo de inicio de sesión sea primero por identificador, mostrando las opciones de contraseña y Passkey en el siguiente paso.',
+    allow_autofill:
+      'Permitir indicaciones y autocompletado de Passkeys registrados en los campos de identificador',
   },
   tip: {
     set_a_password:
@@ -90,6 +115,41 @@ const sign_up_and_sign_in = {
     unknown_session_redirect_url: 'URL de redirección de sesión desconocida',
     unknown_session_redirect_url_tip:
       'A veces, Logto puede no reconocer la sesión de un usuario en la página de inicio de sesión, como cuando una sesión expira o el usuario marca como favorito o comparte el enlace de inicio de sesión. Por defecto, aparece un error 404 de “sesión desconocida”. Para mejorar la experiencia del usuario, establece una URL de respaldo para redirigir a los usuarios de vuelta a tu aplicación y reiniciar la autenticación.',
+  },
+  username_policy: {
+    title: 'Política de nombre de usuario',
+    description:
+      'Personaliza los requisitos del nombre de usuario, incluida la longitud, los caracteres permitidos y la distinción entre mayúsculas y minúsculas.',
+    manage_button: 'Gestionar',
+    modal_title: 'Política de nombre de usuario',
+    modal_description: 'Personaliza los requisitos de nombre de usuario para tus usuarios finales.',
+    length: {
+      title: 'Longitud del nombre de usuario',
+      minimum: 'Mínimo',
+      maximum: 'Máximo',
+      min_greater_than_max: 'La longitud mínima no puede ser mayor que la longitud máxima.',
+    },
+    allowed_chars: {
+      title: 'Tipos de caracteres permitidos',
+      uppercase: 'Letras mayúsculas (A-Z)',
+      lowercase: 'Letras minúsculas (a-z)',
+      numbers: 'Números (0-9)',
+      underscore: 'Guiones bajos (_)',
+      no_valid_leading_char:
+        'No se permiten solo números. Habilita al menos una de las opciones: mayúsculas, minúsculas o guiones bajos.',
+      no_char_selected: 'Selecciona al menos un tipo de carácter.',
+    },
+    case_sensitive: {
+      title: 'Nombres de usuario que distinguen entre mayúsculas y minúsculas',
+      description:
+        'Tratar las letras mayúsculas y minúsculas como distintas. «user123» y «User123» se tratan como nombres de usuario diferentes.',
+    },
+    case_conflicts: {
+      title: 'Se detectaron conflictos de nombres de usuario existentes',
+      description:
+        'Algunos nombres de usuario entrarían en conflicto si se desactiva la distinción entre mayúsculas y minúsculas. Resuelve los {{count}} grupos en conflicto a continuación antes de guardar.',
+      sample_title: 'Nombres de usuario en conflicto',
+    },
   },
 };
 

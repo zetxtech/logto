@@ -18,6 +18,10 @@ const mfa = {
   verify_phone_verification_code_description: 'Inserisci il codice inviato al tuo telefone',
   send_to_email: 'Invia a {{identifier}}',
   send_to_phone: 'Invia a {{identifier}}',
+  onboarding: 'Attiva la verifica in due passaggi',
+  onboarding_description:
+    'Proteggi il tuo account con la verifica in due passaggi. Scegli uno o più metodi: Passkey, app di autenticazione (OTP), codice di verifica SMS o codici di backup.',
+  enable_mfa: 'Abilita la verifica in due passaggi',
   add_mfa_factors: 'Aggiungi la verifica in due passaggi',
   add_mfa_description:
     'La verifica in due passaggi è abilitata. Seleziona il tuo secondo metodo di verifica per un accesso sicuro.',
@@ -28,6 +32,7 @@ const mfa = {
   verify_mfa_description:
     'La verifica in due passaggi è stata abilitata per questo account. Seleziona il secondo modo per verificare la tua identità.',
   add_authenticator_app: 'Aggiungi app di autenticazione',
+  replace_authenticator_app: 'Sostituisci app di autenticazione',
   step: 'Passo {{step, number}}: {{content}}',
   scan_qr_code: 'Scansiona questo codice QR',
   scan_qr_code_description:
@@ -53,6 +58,8 @@ const mfa = {
   save_backup_code_description:
     'Puoi utilizzare uno di questi codici di backup per accedere al tuo account in caso di problemi durante la verifica in due passaggi in altri modi. Ogni codice può essere utilizzato solo una volta.',
   backup_code_hint: 'Assicurati di copiarli e salvarli in un luogo sicuro.',
+  new_backup_codes_generated:
+    'I nuovi codici di backup hanno sostituito i tuoi vecchi codici. Salvali in un luogo sicuro il prima possibile.',
   enter_a_backup_code: 'Inserisci un codice di backup',
   enter_backup_code_description:
     'Inserisci il codice di backup salvato quando è stata abilitata la verifica in due passaggi.',
@@ -63,6 +70,14 @@ const mfa = {
   verify_via_passkey: 'Verifica tramite chiave di accesso',
   verify_via_passkey_description:
     "Usa la chiave di accesso per verificare tramite la password o le biometrie del tuo dispositivo, la scansione del codice QR o l'uso di una chiave di sicurezza USB come YubiKey.",
+  trust_this_device_title: 'Considera attendibile questo dispositivo',
+  trust_this_device_description:
+    'Puoi saltare la verifica MFA su questo dispositivo per gli accessi futuri.',
+  trust_this_device_one: 'Considera attendibile questo dispositivo per {{count}} giorno',
+  trust_this_device_two: 'Considera attendibile questo dispositivo per {{count}} giorni',
+  trust_this_device_few: 'Considera attendibile questo dispositivo per {{count}} giorni',
+  trust_this_device_many: 'Considera attendibile questo dispositivo per {{count}} giorni',
+  trust_this_device_other: 'Considera attendibile questo dispositivo per {{count}} giorni',
   secret_key_copied: 'Chiave segreta copiata.',
   backup_code_copied: 'Codice di backup copiato.',
   webauthn_not_ready: 'WebAuthn non è ancora pronto. Riprova più tardi.',

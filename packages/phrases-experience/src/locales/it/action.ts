@@ -21,6 +21,7 @@ const action = {
   switch_to: 'Passa a {{method}}',
   sign_in_via_passcode: 'Accedi con il codice di verifica',
   sign_in_via_password: 'Accedi con la password',
+  sign_in_via_passkey: 'Accedi con passkey',
   change: 'Cambia {{method}}',
   link_another_email: 'Collega un altro indirizzo email',
   link_another_phone: 'Collega un altro numero di telefono',
@@ -36,6 +37,7 @@ const action = {
   authorize: 'Autorizza',
   use_another_account: 'Usa un altro account',
   back_to_current_account: "Torna all'account attuale",
+  done: 'Fatto',
 };
 
 export default Object.freeze(action);

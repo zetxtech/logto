@@ -1,15 +1,24 @@
-import { ApplicationType } from '@logto/schemas';
+import { ApplicationType, ossDefaultQuota } from '@logto/schemas';
 
 import {
   mockOktaSamlConnectorMetadata,
   mockOktaSamlAssertion,
 } from '#src/__mocks__/sso-connectors-mock.js';
 import { createApplication, deleteApplication } from '#src/api/application.js';
-import { getSsoAuthorizationUrl, postSamlAssertion } from '#src/api/interaction-sso.js';
+import { postSamlAssertion } from '#src/api/interaction-sso.js';
 import { SsoConnectorApi } from '#src/api/sso-connector.js';
-import { initClient } from '#src/helpers/client.js';
+import { putSystemLicense } from '#src/api/system.js';
+import { initExperienceClient } from '#src/helpers/client.js';
 import { expectRejects } from '#src/helpers/index.js';
+import { buildTestLicensePayload, signTestLicenseKey } from '#src/helpers/license.js';
 import { devFeatureTest, randomString } from '#src/utils.js';
+
+const installLicense = async (idpInitiatedSso: boolean) =>
+  putSystemLicense(
+    await signTestLicenseKey(
+      buildTestLicensePayload({ quota: { ...ossDefaultQuota, idpInitiatedSso } })
+    )
+  );
 
 describe('SAML SSO ACS endpoint', () => {
   const ssoConnectorApi = new SsoConnectorApi();
@@ -45,18 +54,15 @@ describe('SAML SSO ACS endpoint', () => {
 
   it('should throw 401 if the assertion is invalid', async () => {
     const connectorId = ssoConnectorApi.firstConnectorId!;
-    const client = await initClient();
+    const client = await initExperienceClient();
 
-    const { redirectTo } = await client.send(getSsoAuthorizationUrl, {
-      connectorId,
+    const { authorizationUri } = await client.getEnterpriseSsoAuthorizationUri(connectorId, {
       state: 'foo_state',
       redirectUri: 'http://foo.dev/callback',
     });
 
-    const url = new URL(redirectTo);
+    const url = new URL(authorizationUri);
     const RelayState = url.searchParams.get('RelayState')!;
-
-    const { providerConfig } = await ssoConnectorApi.getSsoConnectorById(connectorId);
 
     await expectRejects(
       postSamlAssertion({ connectorId, RelayState, SAMLResponse: encodedSamlAssertion }),
@@ -68,6 +74,11 @@ describe('SAML SSO ACS endpoint', () => {
   });
 
   devFeatureTest.describe('IdP initiated SSO', () => {
+    afterAll(async () => {
+      // No license can be uninstalled; leave one that grants nothing beyond the OSS defaults.
+      await installLicense(false);
+    });
+
     it('should throw 404 if no relayState is provided, and IdP initiated SSO is not enabled', async () => {
       const connectorId = ssoConnectorApi.firstConnectorId!;
 
@@ -98,6 +109,7 @@ describe('SAML SSO ACS endpoint', () => {
         }
       );
 
+      await installLicense(true);
       await ssoConnectorApi.setSsoConnectorIdpInitiatedAuthConfig({
         connectorId,
         defaultApplicationId: application.id,
@@ -110,6 +122,17 @@ describe('SAML SSO ACS endpoint', () => {
         {
           code: 'connector.authorization_failed',
           status: 401,
+        }
+      );
+
+      // The config outlives the entitlement: once the license no longer grants IdP-initiated SSO,
+      // the assertion is refused before it is processed.
+      await installLicense(false);
+      await expectRejects(
+        postSamlAssertion({ connectorId, RelayState: '', SAMLResponse: encodedSamlAssertion }),
+        {
+          code: 'subscription.limit_exceeded',
+          status: 403,
         }
       );
 

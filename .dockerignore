@@ -40,3 +40,7 @@ dump.rdb
 
 # Reference projects
 /ref
+
+# Docker
+Dockerfile*
+docker-compose*.yml

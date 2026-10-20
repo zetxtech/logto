@@ -42,6 +42,8 @@ const sign_in_exp = {
     hide_logto_branding: '隱藏 Logto 品牌',
     hide_logto_branding_description:
       '移除「Powered by Logto」。以乾淨、專業的登入體驗突顯你的品牌。',
+    hide_logto_branding_oss_note:
+      '此功能可在 <a>Logto Cloud</a> 或<selfHosted>自託管方案</selfHosted>中使用。',
   },
   branding_uploads: {
     app_logo: {
@@ -77,24 +79,41 @@ const sign_in_exp = {
   },
   custom_ui: {
     title: '自定義 UI',
+    cloud_tag: 'Cloud',
     css_code_editor_title: '自定義 CSS',
+    css_code_editor_field_title: 'CSS 覆寫',
     css_code_editor_description1: '查看自定義 CSS 示例。',
     css_code_editor_description2: '<a>{{link}}</a>',
     css_code_editor_description_link_content: '了解更多',
     css_code_editor_content_placeholder:
-      '輸入你的自定義 CSS 來精確調整任何東西的樣式。發揮你的創意，讓你的 UI 脫穎而出。',
+      '在此輸入你的 CSS 覆寫規則，以按你的具體要求調整任何內容的樣式。發揮你的創意，讓你的 UI 脫穎而出。',
     bring_your_ui_title: '帶上你的 UI',
+    bring_your_ui_upload_title: '上傳自訂 UI 資源',
     bring_your_ui_description:
       '上傳壓縮包 (.zip) 以用自己的代碼替換 Logto 預建的 UI。<a>了解更多</a>',
+    bring_your_ui_oss_description: '用你的代碼自訂登入 UI。',
+    bring_your_ui_oss_card_description:
+      '自訂 UI 上傳功能可在 <a>Logto Cloud</a> 或<selfHosted>自託管方案</selfHosted>中使用。無需 fork 和重新部署。',
+    bring_your_ui_oss_try_cloud: '試用 Cloud',
     preview_with_bring_your_ui_description:
       '你的自定義 UI 資源已成功上傳，現在正在提供服務。因此，內建預覽窗口已被禁用。\n要測試你的個性化登錄 UI，請點擊“實時預覽”按鈕在新瀏覽器標籤頁中打開。',
+    csp_description: '為你的自訂登入 UI 允許額外的來源表達式。這些值只會在提供自訂 UI 資源時套用。',
+    csp_script_src: '允許的 script-src',
+    csp_script_src_tip:
+      '允許你的自訂 UI 載入腳本時使用的 HTTPS 來源表達式，例如 https://scripts.example.com 或 https://*.example.com。',
+    csp_connect_src: '允許的 connect-src',
+    csp_connect_src_tip:
+      '允許你的自訂 UI 發送網絡請求時使用的 HTTPS 或 WSS 來源表達式，例如 https://api.example.com 或 wss://events.example.com。',
+    csp_source_invalid_error:
+      '請輸入有效的來源表達式。請使用 https:// URL；connect-src 亦支援 wss://。不支援 CSP 關鍵字和分號。',
+    csp_source_duplicate_error: '此來源表達式已在列表中。',
   },
   account_center: {
     title: '帳戶中心',
     description: '使用 Logto API 自訂你的帳戶中心流程。',
-    enable_account_api: '啟用 Account API',
+    enable_account_api: '啟用帳戶中心和 Account API',
     enable_account_api_description:
-      '啟用 Account API，建立自訂帳戶中心，讓終端使用者毋須使用 Logto 管理 API 亦可直接存取 API。',
+      '同時啟用面向使用者的 Account API 和 Logto 的開箱即用帳戶中心。關閉後，這兩項功能都將不可用。',
     field_options: {
       off: '關閉',
       edit: '可編輯',
@@ -106,13 +125,21 @@ const sign_in_exp = {
       account_security: {
         title: '帳戶安全',
         description:
-          '管理對 Account API 的存取權限，讓使用者在登入應用程式後，可以檢視或編輯身份資訊與驗證因素。進行這些與安全相關的變更前，使用者必須先完成身份驗證並取得有效期 10 分鐘的驗證紀錄 ID。',
+          '管理對 Account API 的存取權限，讓使用者在登入應用程式後，可以檢視或編輯身份資訊與驗證因素。',
+        security_verification: {
+          title: '安全驗證',
+          description:
+            '在變更安全設定之前，使用者必須驗證身份以取得有效期 10 分鐘的驗證紀錄 ID。要啟用驗證方式（電郵、手機、密碼），請將下方的 Account API 權限設定為<strong>唯讀</strong>（最低要求）或<strong>可編輯</strong>，以便系統偵測使用者是否已配置。<a>了解更多</a>',
+        },
         groups: {
           identifiers: {
             title: '身份識別',
           },
           authentication_factors: {
             title: '驗證因素',
+          },
+          session_management: {
+            title: '會話管理',
           },
         },
       },
@@ -145,6 +172,7 @@ const sign_in_exp = {
       password: '密碼',
       mfa: '多重驗證',
       mfa_description: '允許使用者於帳戶中心管理其多重驗證方式。',
+      passkey: 'Passkey',
       username: '使用者名稱',
       name: '姓名',
       avatar: '頭像',
@@ -152,46 +180,70 @@ const sign_in_exp = {
       profile_description: '控制對結構化檔案屬性的存取權。',
       custom_data: '自訂資料',
       custom_data_description: '控制對儲存在使用者上的自訂 JSON 資料的存取權。',
+      sessions: '會話',
+      trusted_devices: '受信任裝置',
+    },
+    profile_fields: {
+      title: '預構建帳戶中心的檔案欄位',
+      add_profile_fields: '新增檔案欄位',
+      hint: {
+        not_in_list: '沒有你想要的？',
+        set_up: '立即設定',
+        go_to: '其他檔案欄位。',
+      },
+      disabled_hint: {
+        name: '要新增此欄位，請先在下方用戶資料部分中將「姓名」權限設定為「可編輯/唯讀」。',
+        avatar: '要新增此欄位，請先在下方用戶資料部分中將「頭像」權限設定為「可編輯/唯讀」。',
+        profile: '要新增此欄位，請先在下方用戶資料部分中將「檔案」權限設定為「可編輯/唯讀」。',
+        custom_data:
+          '要新增此欄位，請先在下方用戶資料部分中將「自訂資料」權限設定為「可編輯/唯讀」。',
+      },
     },
     webauthn_related_origins: 'WebAuthn 關聯來源',
     webauthn_related_origins_description:
       '新增允許透過 Account API 註冊通行密鑰的前端應用程式網域。',
     webauthn_related_origins_error: '來源必須以 https:// 或 http:// 開頭',
+    delete_account_url: '刪除帳號',
+    delete_account_url_description: '提供你自己的端點 URL，以使用自訂邏輯處理帳號刪除。',
     prebuilt_ui: {
-      /** UNTRANSLATED */
-      title: 'INTEGRATE PREBUILT UI',
-      /** UNTRANSLATED */
-      description:
-        'Quickly integrate out-of-the-box verification and security setting flows with prebuilt UI.',
-      /** UNTRANSLATED */
-      flows_title: 'Integrate out-of-the-box security setting flows',
-      /** UNTRANSLATED */
+      title: '整合預建 UI',
+      description: '快速整合帳戶中心、安全驗證或單一資料更新流程等開箱即用的流程。',
+      permission_notice:
+        '要整合這些預建流程，請在下方設定中將相關的帳戶 API 權限設為<strong>編輯</strong>。',
+      account_center_title: '整合開箱即用的帳戶中心',
+      account_center_description:
+        '將用戶路由到帳戶中心，以管理電郵地址、電話號碼、使用者名稱、密碼、MFA 和關聯帳號等安全設定。',
+      flows_title: '整合開箱即用的安全設置流程',
+      single_task_flows_title: '整合開箱即用的單一資料更新流程',
       flows_description:
-        'Combine your domain with the route to form your account setting URL (e.g., https://auth.foo.com/account/email). Optionally add a `redirect=` URL parameter to return users to your app after successfully updating.',
+        '結合你的域名與路徑形成你的帳戶設置 URL（例如，https://auth.foo.com/account/email）。可以選擇性地添加 `redirect=` 在成功更新後返回用戶至你的應用程式，添加 `show_success=true` 以保持成功頁面可見，添加 `ui_locales=` 以覆蓋預設語言，或添加 `identifier=` 以預填識別碼輸入欄位。',
+      single_task_flows_description:
+        '結合你的域名與路徑形成你的個人資料更新 URL（例如，https://auth.foo.com/account/profile）。可以選擇性地添加 `redirect=` 在成功更新後返回用戶至你的應用程式，或添加 `ui_locales=` 以覆蓋預設語言。',
       tooltips: {
-        /** UNTRANSLATED */
-        email: 'Update your primary email address',
-        /** UNTRANSLATED */
-        phone: 'Update your primary phone number',
-        /** UNTRANSLATED */
-        username: 'Update your username',
-        /** UNTRANSLATED */
-        password: 'Set a new password',
-        /** UNTRANSLATED */
-        authenticator_app: 'Set up a new authenticator app for multi-factor authentication',
-        /** UNTRANSLATED */
-        passkey_add: 'Register a new passkey',
-        /** UNTRANSLATED */
-        passkey_manage: 'Manage your existing passkeys or add new ones',
-        /** UNTRANSLATED */
-        backup_codes_generate: 'Generate a new set of 10 backup codes',
-        /** UNTRANSLATED */
-        backup_codes_manage: 'View your available backup codes or generate new ones',
+        email: '更新你的主電郵地址',
+        phone: '更新你的主電話號碼',
+        username: '更新你的使用者名稱',
+        password: '設置新密碼',
+        social: '連結社交帳號以供登入',
+        social_change: '切換至另一個已連結的社交帳號',
+        social_remove: '移除已連結的社交帳號',
+        authenticator_app: '設置多因素驗證的新的身份驗證應用',
+        authenticator_app_replace: '用新的身份驗證應用替換你現有的身份驗證應用',
+        passkey_add: '註冊新的通行密鑰',
+        passkey_manage: '管理你現有的通行密鑰或添加新的',
+        backup_codes_generate: '生成一組新的 10 個備份代碼',
+        backup_codes_manage: '查看可用的備份代碼或生成新的',
+        account_center:
+          '訪問帳戶中心以管理電郵地址、電話號碼、使用者名稱、密碼、MFA 和關聯帳號等安全設定',
+        profile: '管理個人資料（如姓名、頭像）的中心樞紐',
+        sessions: '查看和管理你在各裝置上的活躍會話',
       },
-      /** UNTRANSLATED */
-      customize_note: "Don't want the out-of-the-box experience? You can fully",
-      /** UNTRANSLATED */
-      customize_link: 'customize your flows with the Account API instead.',
+      customize_note: '不想要開箱即用的體驗？你可以完全',
+      customize_link: '使用 Account API 自定義你的流程。',
+    },
+    custom_css: {
+      title: '自定義 CSS',
+      description: '使用自定義 CSS 自定義帳戶中心的外觀。',
     },
   },
   sign_up_and_sign_in,

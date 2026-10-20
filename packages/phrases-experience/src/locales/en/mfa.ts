@@ -18,16 +18,21 @@ const mfa = {
   verify_phone_verification_code_description: 'Enter the code sent to your phone',
   send_to_email: 'Send to {{identifier}}',
   send_to_phone: 'Send to {{identifier}}',
+  onboarding: 'Turn on 2-step verification',
+  onboarding_description:
+    'Protect your account with 2-step verification. Choose one or more methods: Passkey, authenticator app (OTP), SMS verification code, or backup codes.',
+  enable_mfa: 'Enable 2-step verification',
   add_mfa_factors: 'Add 2-step verification',
   add_mfa_description:
     'Two-factor verification is enabled. Select your second verification method for secure sign-in.',
-  add_another_mfa_factor: 'Add another one 2-step verification',
+  add_another_mfa_factor: 'Add another 2-step verification',
   add_another_mfa_description:
     'Select another way to add for verifying your identity when sign-in.',
   verify_mfa_factors: '2-step verification',
   verify_mfa_description:
     '2-step verification has been enabled for this account. Please select the second way to verify your identity.',
   add_authenticator_app: 'Add authenticator app',
+  replace_authenticator_app: 'Replace authenticator app',
   step: 'Step {{step, number}}: {{content}}',
   scan_qr_code: 'Scan this QR code',
   scan_qr_code_description:
@@ -53,6 +58,8 @@ const mfa = {
   save_backup_code_description:
     'You can use one of these backup code to access your account if you have trouble during 2-step verification in another ways. Each code may be used only once.',
   backup_code_hint: 'Make sure copy them and save in a safe place.',
+  new_backup_codes_generated:
+    'New backup codes have replaced your old codes. Save them in a safe place as soon as possible.',
   enter_a_backup_code: 'Enter a backup code',
   enter_backup_code_description:
     'Enter the backup code you saved when the 2-step verification was initially enabled.',
@@ -63,6 +70,14 @@ const mfa = {
   verify_via_passkey: 'Verify via passkey',
   verify_via_passkey_description:
     'Use passkey to verify by your device password or biometrics, scanning QR code, or using USB security key like YubiKey.',
+  trust_this_device_title: 'Trust this device',
+  trust_this_device_description:
+    'You can skip MFA verification on this device during future sign-ins.',
+  trust_this_device_one: 'Trust this device for {{count}} day',
+  trust_this_device_two: 'Trust this device for {{count}} days',
+  trust_this_device_few: 'Trust this device for {{count}} days',
+  trust_this_device_many: 'Trust this device for {{count}} days',
+  trust_this_device_other: 'Trust this device for {{count}} days',
   secret_key_copied: 'Secret key copied.',
   backup_code_copied: 'Backup code copied.',
   webauthn_not_ready: 'WebAuthn is not ready yet. Please try again later.',

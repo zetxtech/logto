@@ -1,13 +1,64 @@
 const tenants = {
   title: 'Settings',
   description: 'Efficiently manage tenant settings and customize your domain.',
+  oss_description:
+    'Change your account settings and manage your personal information here to ensure your account security.',
   tabs: {
     settings: 'Settings',
     members: 'Members',
     domains: 'Domains',
     storage: 'Storage',
+    oidc_configs: 'OIDC configs',
     subscription: 'Plan and billing',
     billing_history: 'Billing history',
+    license: 'License',
+  },
+  license: {
+    purchase_title: 'SELF-HOSTED PLANS',
+    purchase_description:
+      'Self-hosted Pro and Enterprise unlock paid features on your own instance, such as hiding the Logto branding, bringing your own UI, Console collaboration, and unlimited SAML applications. Buy a plan to get your license key.',
+    purchase_button: 'View self-hosted plans',
+    install_title: 'INSTALL LICENSE',
+    install_description: 'Paste the license key you got after purchasing a self-hosted plan.',
+    install_button: 'Install license',
+    key_field: 'License key',
+    key_field_description:
+      'The key is verified on your instance and never leaves it. Contact Logto for a fresh key if the one you have has expired.',
+    key_placeholder: 'Paste your license key here',
+    installed_toast: 'License installed successfully.',
+    details_title: 'LICENSE',
+    details_description: 'The license installed on this instance and what it grants.',
+    plan_field: 'Plan',
+    environment_field: 'Environment',
+    environment_production: 'Production',
+    environment_non_production: 'Non-production',
+    expires_at_field: 'Expires on',
+    installed_at_field: 'Installed on',
+    last_refreshed_at_field: 'Last refreshed on',
+    grace_ends_at_field: 'Grace period ends on',
+    refresh_expired_description:
+      'The license key expired on {{expiresAt}}. Licensed features remain available until {{graceEndsAt}} while Logto tries to refresh it.',
+    refresh_refused_description:
+      'The license refresh was refused because the license is {{reason}}. Licensed features remain available until {{graceEndsAt}}.',
+    refusal_reason_canceled: 'canceled',
+    refusal_reason_unpaid: 'unpaid',
+    refusal_reason_expired: 'expired',
+    refusal_reason_revoked: 'revoked',
+    refusal_reason_unknown: 'not available',
+    grace_expired_description:
+      'The license grace period ended on {{graceEndsAt}}. This deployment has reverted to OSS defaults. Contact Logto for a fresh license key and install it again.',
+    get_fresh_key_button: 'Get a fresh license key',
+    replace_button: 'Replace license',
+  },
+  members: {
+    card_title: 'Manage tenants more securely with Logto Cloud',
+    card_description:
+      'Add admins or collaborators to your tenant without sharing a single admin account.',
+    card_action: 'Explore Logto Cloud',
+    self_hosted_card_title: 'Manage tenants more securely with self-hosted plans',
+    self_hosted_card_description:
+      'Add admins or collaborators to your tenant without sharing a single admin account.',
+    self_hosted_card_action: 'Explore self-hosted plans',
   },
   settings: {
     title: 'SETTINGS',
@@ -29,6 +80,22 @@ const tenants = {
     production_description:
       'Intended for apps that are being used by end-users and may require a paid subscription.',
     tenant_info_saved: 'Tenant information saved successfully.',
+    tenant_mfa: 'Multi-factor authentication',
+    tenant_mfa_description:
+      'Require your members to set up multi-factor authentication to access this tenant.',
+    oss_description: 'Manage how members access Console on this instance.',
+    tenant_mfa_confirm_title: 'Require MFA for all members?',
+    tenant_mfa_confirm_description:
+      'These members have not set up MFA yet. They stay signed in, and will be asked to set it up the next time they sign in:',
+    tenant_mfa_confirm_self:
+      'You have not set up MFA either. Set it up in your account settings before your next sign-in.',
+    tenant_mfa_confirm_button: 'Require MFA',
+    tenant_mfa_setup_required:
+      'This tenant requires multi-factor authentication. Set it up now, or you will be asked to at your next sign-in.',
+    tenant_mfa_setup_action: 'Set up MFA',
+    enterprise_sso: 'Enterprise SSO',
+    enterprise_sso_description:
+      "Available on paid plans. Contact us to enable enterprise SSO so all members can sign in to the Logto Cloud Console using your organization's identity provider.",
   },
   storage: {
     title: 'Storage Provider',
@@ -72,6 +139,7 @@ const tenants = {
   create_modal: {
     title: 'Create tenant',
     subtitle: 'Create a new tenant that has isolated resources and users.',
+    tenant_id: 'Tenant ID',
     tenant_usage_purpose: 'What do you want to use this tenant for?',
     development_description:
       "For testing only and shouldn't be used in production. No subscription is required.",
@@ -86,6 +154,11 @@ const tenants = {
     invitation_failed:
       'Some invitation failed to send. Please try again in Settings -> Members later.',
     tenant_type_description: 'This cannot be changed after creation.',
+    tenant_id_invalid:
+      'Tenant ID can only contain lowercase letters, numbers, and hyphens, and must not exceed {{max}} characters.',
+    tenant_id_placeholder: 'Your tenant ID',
+    tenant_id_tip:
+      'Customize the Tenant ID. If left empty, Logto will generate a default ID. The Tenant ID cannot be changed after creation.',
   },
   dev_tenant_migration: {
     title: 'You can now try our Pro features for free by creating a new "Development tenant"!',

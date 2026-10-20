@@ -43,6 +43,8 @@ const paywall = {
     '{{count, number}}個の<planName/>制限のロールあたりの許可に達しました。追加のロールおよび権限を追加するにはプランをアップグレードしてください。サポートが必要な場合は、お気軽に<a>お問い合わせ</a>ください。',
   saml_applications_oss:
     '追加の SAML アプリは Logto エンタープライズプランで利用可能です。サポートが必要な場合は、お問い合わせください。',
+  saml_applications_oss_limit_notice:
+    'オープンソース版のインスタンスでは、最大 {{limit}} 個の SAML アプリケーションを利用できます。さらにアプリケーションを追加するには、<selfHostedPlans>セルフホストプラン</selfHostedPlans>をご検討いただくか、Logto Cloud をご利用ください。',
   logto_pricing_button_text: 'Logto クラウド価格設定',
   saml_applications:
     '追加の SAML アプリは Logto エンタープライズプランで利用可能です。サポートが必要な場合は、お問い合わせください。',
@@ -76,6 +78,8 @@ const paywall = {
     'Pro プランにアップグレードして、高度なセキュリティ機能を解除してください。質問があれば、お気軽に<a>お問い合わせ</a>ください。',
   collect_user_profile:
     'サインアップ時に追加のユーザープロフィール情報を収集するために有料プランにアップグレードしてください。ご質問がある場合は、お気軽に<a>お問い合わせ</a>ください。',
+  passkey_sign_in:
+    'パスキー サインイン機能とプレミアム特典を利用するには、有料プランにアップグレードしてください。ご不明な点があればお気軽に <a>お問い合わせください</a>。',
 };
 
 export default Object.freeze(paywall);

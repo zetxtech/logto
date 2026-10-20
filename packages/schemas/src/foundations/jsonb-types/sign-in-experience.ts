@@ -143,16 +143,30 @@ export const signInGuard = z.object({
 
 export type SignIn = z.infer<typeof signInGuard>;
 
+// The username policy is owned by @logto/core-kit (like passwordPolicyGuard) so core, experience,
+// and console share one source of truth; re-exported here for the `@use UsernamePolicy` column.
+export { defaultUsernamePolicy, usernamePolicyGuard, type UsernamePolicy } from '@logto/core-kit';
+
 export type SocialSignIn = {
   /**
    * If account linking should be performed when a user signs in with a social identity that is new
    * to the system and exactly one existing account is found with the same identifier (e.g., email).
    */
   automaticAccountLinking?: boolean;
+  /**
+   * If required identifiers (e.g., email, phone) should be skipped during social sign-in.
+   * @remarks
+   * By default, if a social identity does not provide all required identifiers,
+   * the user will be prompted to provide them before completing sign-in.
+   *
+   * Setting this to `true` will bypass that requirement.
+   */
+  skipRequiredIdentifiers?: boolean;
 };
 
 export const socialSignInGuard = z.object({
   automaticAccountLinking: z.boolean().optional(),
+  skipRequiredIdentifiers: z.boolean().optional(),
 }) satisfies ToZodObject<SocialSignIn>;
 
 export const connectorTargetsGuard = z.string().array();
@@ -180,12 +194,16 @@ export enum MfaPolicy {
   UserControlled = 'UserControlled',
   /** MFA is required for all users */
   Mandatory = 'Mandatory',
-  /** Ask users to set up MFA on their sign-in after registration (skippable, one-time prompt) */
+  /** Ask users to set up MFA on their sign-in after registration (skippable, one-time prompt, Optional MFA only) */
   PromptOnlyAtSignIn = 'PromptOnlyAtSignIn',
-  /** Ask users to set up MFA during registration (skippable, one-time prompt) */
+  /** Ask users to set up MFA during registration (skippable, one-time prompt, Optional MFA only) */
   PromptAtSignInAndSignUp = 'PromptAtSignInAndSignUp',
   /** Do not ask users to set up MFA */
   NoPrompt = 'NoPrompt',
+  /** Ask users to set up MFA during registration or at next sign-in (no-skip, Adaptive MFA only) */
+  PromptAtSignInAndSignUpMandatory = 'PromptAtSignInAndSignUpMandatory',
+  /** Ask users to set up MFA at next sign-in after registration (no-skip, Adaptive MFA only) */
+  PromptOnlyAtSignInMandatory = 'PromptOnlyAtSignInMandatory',
 }
 
 export enum OrganizationRequiredMfaPolicy {
@@ -225,6 +243,50 @@ export const mfaGuard = z.object({
   organizationRequiredMfaPolicy: z.nativeEnum(OrganizationRequiredMfaPolicy).optional(),
 }) satisfies ToZodObject<Mfa>;
 
+/**
+ * Adaptive MFA configuration for the sign-in experience.
+ *
+ * @remarks
+ * This is a single enable switch for the rule-based Adaptive MFA flow.
+ * Use it in Management API sign-in experience updates (`PATCH /api/sign-in-exp`).
+ * When enabled, the server evaluates fixed risk rules from request signals
+ * (IP, User-Agent, edge-injected headers) and may require MFA verification.
+ * If omitted, Adaptive MFA is disabled.
+ *
+ * @example
+ * ```ts
+ * {
+ *   adaptiveMfa: {
+ *     enabled: true,
+ *   },
+ * }
+ * ```
+ */
+export type AdaptiveMfa = {
+  enabled?: boolean;
+};
+
+export const adaptiveMfaGuard = z.object({
+  enabled: z.boolean().optional(),
+}) satisfies ToZodObject<AdaptiveMfa>;
+
+/** Stored tenant-level overrides for MFA trusted-device credentials. */
+export type TrustedDevicePolicy = {
+  enabled?: boolean;
+  durationDays?: number;
+};
+
+/** Default trusted-device policy for newly created sign-in experiences. */
+export const defaultTrustedDevicePolicy = Object.freeze({
+  enabled: false,
+  durationDays: 30,
+}) satisfies Required<TrustedDevicePolicy>;
+
+export const trustedDevicePolicyGuard = z.object({
+  enabled: z.boolean().optional(),
+  durationDays: z.number().int().min(1).max(365).optional(),
+}) satisfies ToZodObject<TrustedDevicePolicy>;
+
 export const customUiAssetsGuard = z.object({
   id: z.string(),
   createdAt: z.number(),
@@ -255,22 +317,52 @@ export const sentinelPolicyGuard = z.object({
 }) satisfies ToZodObject<SentinelPolicy>;
 
 /**
- * Email blocklist policy.
+ * Verification code policy.
  *
  * @remarks
- * This policy is used to block specific email addresses or domains from signing up.
+ * This policy controls the expiration duration and maximum retry attempts for verification codes.
  */
+export type VerificationCodePolicy = {
+  /**
+   * The duration in seconds that a verification code remains valid.
+   * @default 600 (10 minutes)
+   */
+  expirationDuration?: number;
+  /**
+   * Maximum number of failed verification attempts allowed before the code is invalidated.
+   * @default 10
+   */
+  maxRetryAttempts?: number;
+};
+
+export const verificationCodePolicyGuard = z.object({
+  expirationDuration: z.number().int().min(60).max(3600).optional(),
+  maxRetryAttempts: z.number().int().min(1).max(100).optional(),
+}) satisfies ToZodObject<VerificationCodePolicy>;
+
 export type EmailBlocklistPolicy = {
   blockDisposableAddresses?: boolean;
   blockSubaddressing?: boolean;
   /**
-   * Custom blocklist of email addresses or domains.
+   * Custom allowlist of email addresses, domains, or wildcard email address patterns.
+   *
+   * The matching semantics are the same as {@link customBlocklist}.
+   */
+  customAllowlist?: string[];
+  /**
+   * Custom blocklist of email addresses, domains, or wildcard email address patterns.
    *
    * @example
    * Email address: abc@xyx.com
    *
    * @example
    * Domain name: @xyz.com
+   *
+   * @example
+   * Wildcard email address pattern: foo*@example.com
+   *
+   * @example
+   * Wildcard domain pattern: @*.example.com
    */
   customBlocklist?: string[];
 };
@@ -278,6 +370,7 @@ export type EmailBlocklistPolicy = {
 export const emailBlocklistPolicyGuard = z.object({
   blockDisposableAddresses: z.boolean().optional(),
   blockSubaddressing: z.boolean().optional(),
+  customAllowlist: z.string().array().optional(),
   customBlocklist: z.string().array().optional(),
 }) satisfies ToZodObject<EmailBlocklistPolicy>;
 
@@ -289,3 +382,85 @@ export enum ForgotPasswordMethod {
 export const forgotPasswordMethodsGuard = z.nativeEnum(ForgotPasswordMethod).array();
 
 export type ForgotPasswordMethods = z.infer<typeof forgotPasswordMethodsGuard>;
+
+export type PasskeySignIn = {
+  enabled?: boolean;
+  showPasskeyButton?: boolean;
+  allowAutofill?: boolean;
+};
+
+export const passkeySignInGuard = z
+  .object({
+    enabled: z.boolean(),
+    showPasskeyButton: z.boolean(),
+    allowAutofill: z.boolean(),
+  })
+  .partial() satisfies ToZodObject<PasskeySignIn>;
+
+/**
+ * Configuration for which custom profile fields are shown on the sign-up page and in which order.
+ *
+ * The list is a pure projection over the catalog in `custom_profile_fields` — each entry references
+ * an existing field by name. Fields in the catalog but not in this list are not collected during
+ * sign-up. This enables reusing the same catalog for other surfaces (e.g. account center) without
+ * affecting sign-up.
+ */
+export type SignUpProfileFieldItem = {
+  name: string;
+};
+
+export const signUpProfileFieldItemGuard = z.object({
+  name: z.string(),
+}) satisfies ToZodObject<SignUpProfileFieldItem>;
+
+export const signUpProfileFieldsGuard = z.array(signUpProfileFieldItemGuard);
+
+export type SignUpProfileFields = z.infer<typeof signUpProfileFieldsGuard>;
+
+/**
+ * Password lifecycle policy for configuring password expiration and rotation.
+ *
+ * @remarks
+ * This policy is evaluated server-side during sign-in (after local password verification) to determine
+ * whether the user's password has expired.
+ *
+ * If the password age >= `validPeriodDays`, the sign-in is blocked and the user must reset their
+ * password before continuing.
+ */
+export type PasswordExpirationPolicy =
+  | {
+      /**
+       * Whether the password expiration policy is enabled.
+       * @default false
+       */
+      enabled?: false;
+    }
+  | {
+      enabled: true;
+      /**
+       * Number of days a password is valid before it expires and the user is
+       * forced to reset it on sign-in.
+       */
+      validPeriodDays: number;
+      /**
+       * Epoch milliseconds when the policy was enabled. Used as the expiry anchor for users
+       * that have no `passwordUpdatedAt` (e.g. legacy accounts), so enabling the policy grants
+       * them a full valid period instead of expiring them against their account creation date.
+       */
+      enabledAt?: number;
+    };
+
+// Intentionally not `.strict()` for backward compatibility: legacy rows may carry removed fields
+// (e.g. `reminderPeriodDays`), which are stripped on parse instead of rejected.
+export const passwordExpirationPolicyGuard = z.union([
+  z.object({
+    enabled: z.literal(false).optional(),
+  }),
+  z.object({
+    enabled: z.literal(true),
+    validPeriodDays: z.number().int().min(1),
+    enabledAt: z.number().int().nonnegative().optional(),
+  }),
+]) satisfies z.ZodType<PasswordExpirationPolicy>;
+
+export { customUiCspGuard, type CustomUiCsp } from '@logto/core-kit';

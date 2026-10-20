@@ -50,6 +50,32 @@ const session = {
     suggest_additional_mfa:
       'Para mayor protección, considera agregar otro método de MFA. Puedes omitir este paso y continuar.',
   },
+  trusted_device_suggest_opt_in: 'Elige si quieres confiar en este dispositivo.',
+  step_up: {
+    invalid_interaction_event:
+      'La autenticación reforzada solo está disponible para interacciones de inicio de sesión.',
+    subject_not_found:
+      'No se encontró una sesión autenticada para la autenticación reforzada. Inicia sesión de nuevo.',
+    forbidden_route: 'Esta ruta no está permitida durante la autenticación reforzada.',
+    forbidden_identifier:
+      'No se permite un identificador durante la autenticación reforzada. Vuelve a intentarlo sin el campo de identificador.',
+    acr_not_satisfied:
+      'La verificación completada no cumple con el contexto de autenticación solicitado. Verifica otro método.',
+    require_verification:
+      'Se requiere la verificación con uno de tus métodos existentes para alcanzar el contexto de autenticación solicitado.',
+  },
+  passkey_sign_in: {
+    pending_info_not_found:
+      'No se encontró la información pendiente de inicio de sesión con passkey. Vuelve a iniciar el flujo de inicio de sesión.',
+    conflict_rp_id:
+      'El ID de la parte de confianza (Relying Party) no coincide. Usa el cliente correcto para iniciar sesión.',
+    sso_users_not_allowed:
+      'La opción de inicio de sesión con passkey no está disponible para usuarios SSO.',
+  },
+  password_expiration: {
+    reset_not_allowed:
+      'El restablecimiento de contraseña solo se permite después de que la contraseña haya expirado en la sesión de inicio de sesión actual.',
+  },
   sso_enabled:
     'El inicio de sesión único está habilitado para este correo electrónico dado. Inicie sesión con SSO, por favor.',
   captcha_required: 'Se requiere captcha.',

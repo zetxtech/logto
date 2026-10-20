@@ -45,6 +45,8 @@ const sign_in_exp = {
     hide_logto_branding: 'Скрыть брендинг Logto',
     hide_logto_branding_description:
       'Удалите надпись "Powered by Logto". Подчеркните только свой бренд с помощью чистого и профессионального процесса входа.',
+    hide_logto_branding_oss_note:
+      'Эта функция доступна в <a>Logto Cloud</a> или в <selfHosted>self-hosted планах</selfHosted>.',
   },
   branding_uploads: {
     app_logo: {
@@ -80,24 +82,42 @@ const sign_in_exp = {
   },
   custom_ui: {
     title: 'Пользовательский интерфейс',
+    cloud_tag: 'Cloud',
     css_code_editor_title: 'Пользовательский CSS',
+    css_code_editor_field_title: 'Переопределение CSS',
     css_code_editor_description1: 'См. пример пользовательского CSS.',
     css_code_editor_description2: '<a>{{link}}</a>',
     css_code_editor_description_link_content: 'Узнать больше',
     css_code_editor_content_placeholder:
-      'Введите пользовательский CSS, чтобы настроить стиль любого элемента в соответствии с вашими точными требованиями. Проявите свою креативность и выделите ваш интерфейс.',
+      'Введите здесь свои переопределения CSS, чтобы точно настроить стили любых элементов под ваши требования. Проявите креативность и выделите свой UI.',
     bring_your_ui_title: 'Создайте свой интерфейс',
+    bring_your_ui_upload_title: 'Загрузить пользовательские ресурсы UI',
     bring_your_ui_description:
       'Загрузите сжатый пакет (.zip), чтобы заменить предустановленный интерфейс Logto вашим собственным кодом. <a>Узнать больше</a>',
+    bring_your_ui_oss_description: 'Настройте интерфейс входа с помощью собственного кода.',
+    bring_your_ui_oss_card_description:
+      'Загрузка собственного интерфейса доступна в <a>Logto Cloud</a> или в <selfHosted>self-hosted планах</selfHosted>. Не нужно делать форк и повторно развёртывать.',
+    bring_your_ui_oss_try_cloud: 'Попробовать Cloud',
     preview_with_bring_your_ui_description:
       'Ваши пользовательские ресурсы интерфейса успешно загружены и теперь доступны. Встроенное окно предварительного просмотра отключено.\nДля тестирования персонализированного интерфейса входа нажмите кнопку "Прямая трансляция" для открытия в новой вкладке браузера.',
+    csp_description:
+      'Разрешите дополнительные выражения источников для пользовательского интерфейса входа. Эти значения применяются только при обслуживании пользовательских ресурсов UI.',
+    csp_script_src: 'Разрешённые script-src',
+    csp_script_src_tip:
+      'Разрешите выражения источников HTTPS для скриптов, загружаемых вашим пользовательским UI, например https://scripts.example.com или https://*.example.com.',
+    csp_connect_src: 'Разрешённые connect-src',
+    csp_connect_src_tip:
+      'Разрешите выражения источников HTTPS или WSS для сетевых запросов вашего пользовательского UI, например https://api.example.com или wss://events.example.com.',
+    csp_source_invalid_error:
+      'Введите допустимое выражение источника. Используйте URL с https://; connect-src также поддерживает wss://. Ключевые слова CSP и точки с запятой не поддерживаются.',
+    csp_source_duplicate_error: 'Это выражение источника уже есть в списке.',
   },
   account_center: {
     title: 'ЦЕНТР УЧЁТНОЙ ЗАПИСИ',
     description: 'Настройте процессы центра учётной записи с помощью API Logto.',
-    enable_account_api: 'Включить Account API',
+    enable_account_api: 'Включить центр учётной записи и Account API',
     enable_account_api_description:
-      'Включите Account API, чтобы создать собственный центр учётной записи и предоставить конечным пользователям прямой доступ к API без использования Logto Management API.',
+      'Одновременно включает Account API для конечных пользователей и готовый центр аккаунта Logto. При отключении обе функции недоступны.',
     field_options: {
       off: 'Выключено',
       edit: 'Редактировать',
@@ -109,13 +129,21 @@ const sign_in_exp = {
       account_security: {
         title: 'БЕЗОПАСНОСТЬ УЧЁТНОЙ ЗАПИСИ',
         description:
-          'Управляйте доступом к Account API, чтобы пользователи после входа в приложение могли просматривать или изменять сведения о личности и факторы аутентификации. Прежде чем вносить эти изменения, связанные с безопасностью, пользователи должны подтвердить свою личность и получить идентификатор записи проверки, действительный в течение 10 минут.',
+          'Управляйте доступом к Account API, чтобы пользователи после входа в приложение могли просматривать или изменять сведения о личности и факторы аутентификации.',
+        security_verification: {
+          title: 'Проверка безопасности',
+          description:
+            'Прежде чем изменять настройки безопасности, пользователи должны подтвердить свою личность и получить идентификатор записи проверки, действительный в течение 10 минут. Чтобы включить метод проверки (электронная почта, телефон, пароль), установите разрешение Account API ниже на <strong>Только чтение</strong> (минимум) или <strong>Редактировать</strong>, чтобы система могла определить, настроил ли пользователь его. <a>Подробнее</a>',
+        },
         groups: {
           identifiers: {
             title: 'Идентификаторы',
           },
           authentication_factors: {
             title: 'Факторы аутентификации',
+          },
+          session_management: {
+            title: 'Управление сессиями',
           },
         },
       },
@@ -150,6 +178,7 @@ const sign_in_exp = {
       password: 'Пароль',
       mfa: 'Многофакторная аутентификация',
       mfa_description: 'Разрешите пользователям управлять методами MFA в центре учётной записи.',
+      passkey: 'Passkey',
       username: 'Имя пользователя',
       name: 'Имя',
       avatar: 'Аватар',
@@ -158,46 +187,75 @@ const sign_in_exp = {
       custom_data: 'Пользовательские данные',
       custom_data_description:
         'Управляйте доступом к пользовательским JSON-данным, хранящимся у пользователя.',
+      sessions: 'Сессии',
+      trusted_devices: 'Доверенные устройства',
+    },
+    profile_fields: {
+      title: 'Поля профиля для готового центра учётной записи',
+      add_profile_fields: 'Добавить поля профиля',
+      hint: {
+        not_in_list: 'Нет в списке?',
+        set_up: 'Настроить',
+        go_to: 'другие поля профиля сейчас.',
+      },
+      disabled_hint: {
+        name: 'Чтобы добавить это поле, сначала установите разрешение «Имя» в значение «Редактировать/Только чтение» в разделе «Профиль пользователя» ниже.',
+        avatar:
+          'Чтобы добавить это поле, сначала установите разрешение «Аватар» в значение «Редактировать/Только чтение» в разделе «Профиль пользователя» ниже.',
+        profile:
+          'Чтобы добавить это поле, сначала установите разрешение «Профиль» в значение «Редактировать/Только чтение» в разделе «Профиль пользователя» ниже.',
+        custom_data:
+          'Чтобы добавить это поле, сначала установите разрешение «Пользовательские данные» в значение «Редактировать/Только чтение» в разделе «Профиль пользователя» ниже.',
+      },
     },
     webauthn_related_origins: 'Связанные источники WebAuthn',
     webauthn_related_origins_description:
       'Добавьте домены ваших фронтенд-приложений, которым разрешено регистрировать passkey через Account API.',
     webauthn_related_origins_error: 'Источник должен начинаться с https:// или http://',
+    delete_account_url: 'Удалить аккаунт',
+    delete_account_url_description:
+      'Укажите собственный URL конечной точки, чтобы обрабатывать удаление аккаунта с пользовательской логикой.',
     prebuilt_ui: {
-      /** UNTRANSLATED */
-      title: 'INTEGRATE PREBUILT UI',
-      /** UNTRANSLATED */
+      title: 'ИСПОЛЬЗОВАТЬ ГОТОВЫЙ ИНТЕРФЕЙС',
       description:
-        'Quickly integrate out-of-the-box verification and security setting flows with prebuilt UI.',
-      /** UNTRANSLATED */
-      flows_title: 'Integrate out-of-the-box security setting flows',
-      /** UNTRANSLATED */
+        'Быстро интегрируйте готовый центр аккаунта, проверку безопасности или единичный поток обновления профиля с готовым интерфейсом. Просто объедините ваш домен с маршрутом, чтобы сформировать URL центра аккаунта (например, https://auth.foo.com/account/email).',
+      permission_notice:
+        'Для интеграции этих готовых потоков установите соответствующие разрешения Account API на <strong>Редактирование</strong> в настройках ниже.',
+      account_center_title: 'Интегрируйте готовый центр аккаунта',
+      account_center_description:
+        'Направляйте пользователей в центр аккаунта для управления настройками безопасности, такими как электронная почта, телефон, имя пользователя, пароль, MFA и подключённые аккаунты.',
+      flows_title: 'Интегрируйте готовые потоки настройки безопасности',
+      single_task_flows_title: 'Интегрируйте готовый поток для одной задачи',
       flows_description:
-        'Combine your domain with the route to form your account setting URL (e.g., https://auth.foo.com/account/email). Optionally add a `redirect=` URL parameter to return users to your app after successfully updating.',
+        'Объедините ваш домен с маршрутом, чтобы сформировать URL настроек аккаунта (например, https://auth.foo.com/account/email). При желании добавьте `redirect=` для возврата пользователей в ваше приложение после успешного обновления, `show_success=true` для отображения страницы успеха, `ui_locales=` для переопределения языка по умолчанию, или `identifier=` для предварительного заполнения поля ввода идентификатора.',
+      single_task_flows_description:
+        'Направляйте пользователей сразу в определённый поток (например, привязка email). При желании добавьте `redirect=` для возврата пользователей в ваше приложение после успешного обновления, `show_success=true` для отображения страницы успеха, `ui_locales=` для переопределения языка по умолчанию, или `identifier=` для предварительного заполнения поля ввода идентификатора.',
       tooltips: {
-        /** UNTRANSLATED */
-        email: 'Update your primary email address',
-        /** UNTRANSLATED */
-        phone: 'Update your primary phone number',
-        /** UNTRANSLATED */
-        username: 'Update your username',
-        /** UNTRANSLATED */
-        password: 'Set a new password',
-        /** UNTRANSLATED */
-        authenticator_app: 'Set up a new authenticator app for multi-factor authentication',
-        /** UNTRANSLATED */
-        passkey_add: 'Register a new passkey',
-        /** UNTRANSLATED */
-        passkey_manage: 'Manage your existing passkeys or add new ones',
-        /** UNTRANSLATED */
-        backup_codes_generate: 'Generate a new set of 10 backup codes',
-        /** UNTRANSLATED */
-        backup_codes_manage: 'View your available backup codes or generate new ones',
+        email: 'Обновите ваш основной адрес электронной почты',
+        phone: 'Обновите ваш основной номер телефона',
+        username: 'Обновите ваше имя пользователя',
+        password: 'Установите новый пароль',
+        social: 'Подключите социальный аккаунт для входа',
+        social_change: 'Переключитесь на другой подключенный социальный аккаунт',
+        social_remove: 'Удалите подключенный социальный аккаунт',
+        authenticator_app:
+          'Настройте новое приложение-аутентификатор для многофакторной аутентификации',
+        authenticator_app_replace: 'Замените существующее приложение для аутентификации на новое',
+        passkey_add: 'Зарегистрируйте новый ключ доступа',
+        passkey_manage: 'Управляйте вашими существующими ключами или добавляйте новые',
+        backup_codes_generate: 'Сгенерируйте новый набор из 10 резервных кодов',
+        backup_codes_manage: 'Просмотрите доступные резервные коды или сгенерируйте новые',
+        account_center:
+          'Откройте центр аккаунта для управления настройками безопасности, такими как электронная почта, телефон, имя пользователя, пароль, MFA и подключённые аккаунты',
+        profile: 'Центральный узел для управления вашей личной информацией (например, имя, аватар)',
+        sessions: 'Просмотр и управление активными сеансами на всех устройствах',
       },
-      /** UNTRANSLATED */
-      customize_note: "Don't want the out-of-the-box experience? You can fully",
-      /** UNTRANSLATED */
-      customize_link: 'customize your flows with the Account API instead.',
+      customize_note: 'Не хотите использовать базовый опыт? Вы можете полностью',
+      customize_link: 'настроить ваши потоки с помощью Account API.',
+    },
+    custom_css: {
+      title: 'Пользовательский CSS',
+      description: 'Настройте внешний вид центра учетных записей с помощью пользовательского CSS.',
     },
   },
   sign_up_and_sign_in,

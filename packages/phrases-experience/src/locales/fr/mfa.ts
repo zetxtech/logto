@@ -18,6 +18,10 @@ const mfa = {
   verify_phone_verification_code_description: 'Saisissez le code envoyé à votre téléphone',
   send_to_email: 'Envoyer à {{identifier}}',
   send_to_phone: 'Envoyer à {{identifier}}',
+  onboarding: 'Activer la vérification en deux étapes',
+  onboarding_description:
+    "Protégez votre compte avec la vérification en deux étapes. Choisissez une ou plusieurs méthodes : Passkey, application d'authentification (OTP), code de vérification SMS ou codes de secours.",
+  enable_mfa: 'Activer la vérification en deux étapes',
   add_mfa_factors: 'Ajouter la vérification en deux étapes',
   add_mfa_description:
     'La vérification en deux étapes est activée. Sélectionnez votre deuxième méthode de vérification pour une connexion sécurisée.',
@@ -28,6 +32,7 @@ const mfa = {
   verify_mfa_description:
     'La vérification en deux étapes a été activée pour ce compte. Veuillez sélectionner la deuxième façon de vérifier votre identité.',
   add_authenticator_app: "Ajouter une application d'authentification",
+  replace_authenticator_app: "Remplacer l'application d'authentification",
   step: 'Étape {{step, number}} : {{content}}',
   scan_qr_code: 'Scannez ce code QR',
   scan_qr_code_description:
@@ -53,6 +58,8 @@ const mfa = {
   save_backup_code_description:
     "Vous pouvez utiliser l'un de ces codes de sauvegarde pour accéder à votre compte en cas de problème lors de la vérification en deux étapes par d'autres moyens. Chaque code ne peut être utilisé qu'une fois.",
   backup_code_hint: 'Assurez-vous de les copier et de les sauvegarder dans un endroit sûr.',
+  new_backup_codes_generated:
+    'De nouveaux codes de secours ont remplacé vos anciens codes. Enregistrez-les dans un endroit sûr dès que possible.',
   enter_a_backup_code: 'Saisissez un code de sauvegarde',
   enter_backup_code_description:
     'Saisissez le code de sauvegarde que vous avez enregistré lorsque la vérification en deux étapes a été activée initialement.',
@@ -63,6 +70,14 @@ const mfa = {
   verify_via_passkey: "Vérifiez via la clé d'accès",
   verify_via_passkey_description:
     "Utilisez la clé d'accès pour vérifier avec votre mot de passe ou la biométrie de votre appareil, en scannant le code QR ou en utilisant une clé de sécurité USB comme la YubiKey.",
+  trust_this_device_title: 'Faire confiance à cet appareil',
+  trust_this_device_description:
+    'Vous pouvez ignorer la vérification MFA sur cet appareil lors de vos prochaines connexions.',
+  trust_this_device_one: 'Faire confiance à cet appareil pendant {{count}} jour',
+  trust_this_device_two: 'Faire confiance à cet appareil pendant {{count}} jours',
+  trust_this_device_few: 'Faire confiance à cet appareil pendant {{count}} jours',
+  trust_this_device_many: 'Faire confiance à cet appareil pendant {{count}} jours',
+  trust_this_device_other: 'Faire confiance à cet appareil pendant {{count}} jours',
   secret_key_copied: 'Clé secrète copiée.',
   backup_code_copied: 'Code de sauvegarde copié.',
   webauthn_not_ready: "WebAuthn n'est pas prêt pour le moment. Veuillez réessayer plus tard.",

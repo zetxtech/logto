@@ -1,3 +1,4 @@
+import { InlineNotification } from '@experience/components/Notification';
 import Button from '@experience/shared/components/Button';
 import DynamicT from '@experience/shared/components/DynamicT';
 import {
@@ -24,6 +25,7 @@ import { backupCodesSuccessRoute, backupCodesManageRoute } from '@ac/constants/r
 import useApi from '@ac/hooks/use-api';
 import useErrorHandler from '@ac/hooks/use-error-handler';
 import SecondaryPageLayout from '@ac/layouts/SecondaryPageLayout';
+import { sessionStorage } from '@ac/utils/session-storage';
 
 import styles from './index.module.scss';
 
@@ -83,12 +85,22 @@ const BackupCodeBinding = ({ isRegenerate }: Props) => {
       }
 
       if (hasBackupCode && !isRegenerate) {
-        void navigate(backupCodesManageRoute, { replace: true });
+        navigate(backupCodesManageRoute, { replace: true });
       }
     };
 
     void checkExisting();
   }, [isRegenerate, getMfaRequest, navigate]);
+
+  useEffect(() => {
+    if (
+      verificationId &&
+      hasOtherMfa === true &&
+      (hasBackupCodeAlready === false || isRegenerate)
+    ) {
+      sessionStorage.clearRouteRestore();
+    }
+  }, [hasBackupCodeAlready, hasOtherMfa, isRegenerate, verificationId]);
 
   // Generate backup codes on mount
   useEffect(() => {
@@ -180,7 +192,7 @@ const BackupCodeBinding = ({ isRegenerate }: Props) => {
       return;
     }
 
-    void navigate(backupCodesSuccessRoute, { replace: true });
+    navigate(backupCodesSuccessRoute, { replace: true });
   }, [
     addBackupCodeRequest,
     codes,
@@ -242,6 +254,9 @@ const BackupCodeBinding = ({ isRegenerate }: Props) => {
     <SecondaryPageLayout
       title="mfa.save_backup_code"
       description="mfa.save_backup_code_description"
+      notification={
+        isRegenerate ? <InlineNotification message="mfa.new_backup_codes_generated" /> : undefined
+      }
     >
       <div className={styles.container}>
         <div className={styles.backupCodes}>

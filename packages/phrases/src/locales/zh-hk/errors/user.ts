@@ -1,5 +1,14 @@
 const user = {
+  id_already_in_use: '該使用者 ID 已被使用。',
   username_already_in_use: '該使用者名稱已被使用。',
+  username_starts_with_number: '使用者名稱不能以數字開頭。',
+  username_invalid_charset_hard: '使用者名稱只能包含字母、數字和下劃線。',
+  username_too_short: '使用者名稱太短。',
+  username_too_long: '使用者名稱太長。',
+  username_uppercase_not_allowed: '使用者名稱不能包含大寫字母。',
+  username_lowercase_not_allowed: '使用者名稱不能包含小寫字母。',
+  username_numbers_not_allowed: '使用者名稱不能包含數字。',
+  username_underscore_not_allowed: '使用者名稱不能包含下劃線。',
   email_already_in_use: '該電子郵件地址已被使用。',
   phone_already_in_use: '該手機號碼已被使用。',
   invalid_email: '電子郵件地址不正確。',
@@ -7,6 +16,7 @@ const user = {
   email_not_exist: '電子郵件地址尚未註冊。',
   phone_not_exist: '手機號碼尚未註冊。',
   identity_not_exist: '該社交帳號尚未註冊。',
+  sso_identity_not_exist: '該企業 SSO 帳戶尚未註冊。',
   identity_already_in_use: '該社交帳號已被註冊。',
   social_account_exists_in_profile: '你已綁定當前社交帳號，無需重複操作。',
   cannot_delete_self: '無法刪除自己的帳戶。',
@@ -28,6 +38,7 @@ const user = {
   missing_profile: '請於登錄時提供必要的使用者補充資訊。',
   role_exists: '角色 ID {{roleId}} 已添加到此使用者',
   invalid_role_type: '無法設置機械到機械角色給使用者。',
+  suggest_mfa: '為提升帳戶安全性，我們建議你將 MFA 綁定到你的帳戶。',
   missing_mfa: '你需要在登錄前綁定額外的 MFA。',
   totp_already_in_use: 'TOTP 已經在使用中。',
   backup_code_already_in_use: '備份代碼已經在使用中。',
@@ -38,11 +49,13 @@ const user = {
   wrong_backup_code_format: '備份代碼格式無效。',
   username_required: '使用者名稱是必填識別符，你不能將其設為 null。',
   email_or_phone_required: '電子郵件地址或手機號碼是必填識別符，至少需要一個。',
+  last_sign_in_method_required: '你的帳戶至少需要保留一種可用的登入方式。',
   email_required: '電子郵件地址是必填識別符，你不能將其設為 null。',
   phone_required: '手機號碼是必填識別符，你不能將其設為 null。',
   enterprise_sso_identity_not_exists:
     '該使用者沒有企業身份鏈接到指定的 SSO 連接器 ID：{{ ssoConnectorId }}。',
   identity_not_exists_in_current_user: '指定的身份在當前使用者帳戶中不存在。請先鏈接該身份再繼續。',
+  passkey_preferred: '建立通行密鑰以簡化登入流程。',
 };
 
 export default Object.freeze(user);

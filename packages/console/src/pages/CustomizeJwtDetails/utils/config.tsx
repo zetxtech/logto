@@ -1,10 +1,14 @@
+/* eslint-disable max-lines */
 import {
+  ApplicationType,
   GrantType,
   type AccessTokenPayload,
   type ClientCredentialsPayload,
+  type JwtCustomizerApplicationContext,
   type JwtCustomizerUserContext,
   type JwtCustomizerGrantContext,
   type JwtCustomizerUserInteractionContext,
+  type JwtCustomizerOrganizationContext,
   InteractionEvent,
 } from '@logto/schemas';
 import { type EditorProps } from '@monaco-editor/react';
@@ -20,6 +24,14 @@ import {
   buildClientCredentialsJwtCustomizerContextTsDefinition,
 } from './type-definitions.js';
 
+const accessTokenOrganizationContextParamDefinition = `\n * @param {${JwtCustomizerTypeDefinitionKey.JwtCustomizerOrganizationContext}} [organization] - The target organization, present only for organization (API resource) tokens.`;
+
+const accessTokenOrganizationContextFieldDefinition = `
+  /**
+   * The target organization, present only for organization (API resource) tokens.
+   */
+  organization?: ${JwtCustomizerTypeDefinitionKey.JwtCustomizerOrganizationContext};`;
+
 /**
  * Define the user access token JwtCustomizer payload type definitions
  *
@@ -29,24 +41,17 @@ const accessTokenJwtCustomizerDefinition = `
 declare interface CustomJwtClaims extends Record<string, any> {}
 
 /** Logto internal data that can be used to pass additional information
- * 
+ *
  * @param {${JwtCustomizerTypeDefinitionKey.JwtCustomizerUserContext}} user - The user info associated with the token.
- * @param application - The application info associated with the token.
  * @param {${JwtCustomizerTypeDefinitionKey.JwtCustomizerGrantContext}} [grant] - The grant context associated with the token.
  * @param {${JwtCustomizerTypeDefinitionKey.JwtCustomizerUserInteractionContext}} [interaction] - The user interaction context associated with the token.
+ * @param {${JwtCustomizerTypeDefinitionKey.JwtCustomizerApplicationContext}} [application] - The application info associated with the token.${accessTokenOrganizationContextParamDefinition}
  */
 declare type Context = {
   /**
    * The user data associated with the token.
    */
   user: ${JwtCustomizerTypeDefinitionKey.JwtCustomizerUserContext};
-  /**
-   * The application data associated with the token.
-   */
-  application?: {
-    id: string;
-    customData?: Record<string, any>;
-  };
   /**
    * The grant context associated with the token.
    */
@@ -55,6 +60,10 @@ declare type Context = {
    * The user interaction context associated with the token.
    */
   interaction?: ${JwtCustomizerTypeDefinitionKey.JwtCustomizerUserInteractionContext};
+  /**
+   * The application data associated with the token.
+   */
+  application?: ${JwtCustomizerTypeDefinitionKey.JwtCustomizerApplicationContext};${accessTokenOrganizationContextFieldDefinition}
 }
 
 declare type Payload = {
@@ -68,6 +77,7 @@ declare type Payload = {
    * @params {${JwtCustomizerTypeDefinitionKey.JwtCustomizerUserContext}} user
    * @params {${JwtCustomizerTypeDefinitionKey.JwtCustomizerGrantContext}} [grant]
    * @params {${JwtCustomizerTypeDefinitionKey.JwtCustomizerUserInteractionContext}} [interaction]
+   * @params {${JwtCustomizerTypeDefinitionKey.JwtCustomizerApplicationContext}} [application]
    */
   context: Context;
   /**
@@ -90,11 +100,28 @@ declare type Payload = {
 const clientCredentialsJwtCustomizerDefinition = `
 declare interface CustomJwtClaims extends Record<string, any> {}
 
+/** Logto internal data that can be used to pass additional information
+ *
+ * @param {${JwtCustomizerTypeDefinitionKey.JwtCustomizerApplicationContext}} application - The application info associated with the token.
+ */
+declare type Context = {
+  /**
+   * The application data associated with the token.
+   */
+  application?: ${JwtCustomizerTypeDefinitionKey.JwtCustomizerApplicationContext};
+}
+
 declare type Payload = {
   /**
    * Token payload.
    */
-  token: ${JwtCustomizerTypeDefinitionKey.AccessTokenPayload};
+  token: ${JwtCustomizerTypeDefinitionKey.ClientCredentialsPayload};
+  /**
+   * Logto internal data that can be used to pass additional information.
+   *
+   * @params {${JwtCustomizerTypeDefinitionKey.JwtCustomizerApplicationContext}} application
+   */
+  context: Context;
   /**
    * Custom environment variables.
    */
@@ -111,8 +138,10 @@ export const defaultAccessTokenJwtCustomizerCode = `/**
  * This function is called during the access token generation process to get custom claims for the access token.
  * Limit custom claims to under 50KB.
  *
+ * \`context.interaction\` also includes injected header context.
+ *
  * @param {Payload} payload - The input argument of the function.
- * 
+ *
  * @returns The custom claims.
  */
 const getCustomJwtClaims = async ({ token, context, environmentVariables, api }) => {
@@ -127,7 +156,7 @@ export const defaultClientCredentialsJwtCustomizerCode = `/**
  *
  * @returns The custom claims.
  */
-const getCustomJwtClaims = async ({ token, environmentVariables, api }) => {
+const getCustomJwtClaims = async ({ token, context, environmentVariables, api }) => {
   return {};
 }`;
 
@@ -220,7 +249,7 @@ export const denyAccessCodeExample = `/**
  * @param {Payload} payload - The input payload of the function.
  */
 getCustomJwtClaims = async ({ api }) => {
-  // Conditionally deny access 
+  // Conditionally deny access
   return api.denyAccess('Access denied');
 };`;
 
@@ -276,16 +305,52 @@ const defaultGrantContext: Partial<JwtCustomizerGrantContext> = {
 const defaultUserInteractionContext: Partial<JwtCustomizerUserInteractionContext> = {
   interactionEvent: InteractionEvent.SignIn,
   userId: '123',
+  signInContext: {
+    country: 'US',
+    city: 'San Francisco',
+    latitude: '37.7749',
+    longitude: '-122.4194',
+    botScore: '10',
+    botVerified: 'false',
+  },
+};
+
+const defaultOrganizationContext: Partial<JwtCustomizerOrganizationContext> = {
+  id: 'organization_123',
+  name: 'My Organization',
+  description: null,
+  customData: {
+    internalId: 'internal_123',
+  },
+};
+
+const defaultApplicationContext: Partial<JwtCustomizerApplicationContext> = {
+  id: 'my_app',
+  name: 'My App',
+  description: 'My application',
+  type: ApplicationType.SPA,
+  oidcClientMetadata: {
+    redirectUris: [],
+    postLogoutRedirectUris: [],
+  },
+  customClientMetadata: {},
+  customData: {
+    foo: 'bar',
+  },
+  isThirdParty: false,
+  createdAt: Date.now(),
 };
 
 export const defaultUserTokenContextData = {
   user: defaultUserContext,
-  application: {
-    id: 'my_app',
-    customData: {},
-  },
   grant: defaultGrantContext,
   interaction: defaultUserInteractionContext,
+  application: defaultApplicationContext,
+  organization: defaultOrganizationContext,
+};
+
+export const defaultM2mTokenContextData = {
+  application: defaultApplicationContext,
 };
 
 export const accessTokenPayloadTestModel: ModelSettings = {
@@ -311,3 +376,12 @@ export const userContextTestModel: ModelSettings = {
   title: 'Context data',
   defaultValue: JSON.stringify(defaultUserTokenContextData, null, 2),
 };
+
+export const m2mContextTestModel: ModelSettings = {
+  language: 'json',
+  icon: <UserFileIcon />,
+  name: 'machine-to-machine-token-context.json',
+  title: 'Context data',
+  defaultValue: JSON.stringify(defaultM2mTokenContextData, null, 2),
+};
+/* eslint-enable max-lines */

@@ -6,9 +6,15 @@ const application = {
   invalid_third_party_application_type:
     'Solo las aplicaciones web tradicionales, de una sola página y nativas pueden ser marcadas como aplicaciones de terceros.',
   third_party_application_only: 'La función solo está disponible para aplicaciones de terceros.',
+  third_party_application_cannot_enable_token_exchange:
+    'Las aplicaciones de terceros no pueden habilitar el intercambio de tokens.',
   user_consent_scopes_not_found: 'Ámbitos de consentimiento de usuario no válidos.',
   consent_management_api_scopes_not_allowed:
     'Los ámbitos de la API de administración no están permitidos.',
+  device_flow_native_only:
+    'El flujo de dispositivo solo está disponible para aplicaciones nativas.',
+  device_flow_not_changeable:
+    'El flujo de dispositivo no se puede cambiar después de la creación de la aplicación.',
   protected_app_metadata_is_required: 'Se requiere metadatos de aplicación protegida.',
   protected_app_not_configured:
     'El proveedor de aplicación protegida no está configurado. Esta función no está disponible para la versión de código abierto.',
@@ -22,6 +28,7 @@ const application = {
   should_delete_custom_domains_first: 'Debe eliminar primero los dominios personalizados.',
   no_legacy_secret_found: 'La aplicación no tiene un secreto heredado.',
   secret_name_exists: 'El nombre del secreto ya existe.',
+  sync_application_secret_failed: 'Error al sincronizar el secreto de la aplicación.',
   saml: {
     use_saml_app_api:
       'Usa la API `[METHOD] /saml-applications(/.*)?` para operar la aplicación SAML.',
@@ -30,6 +37,8 @@ const application = {
       'NO PUEDES crear más aplicaciones SAML porque se ha alcanzado el límite de {{limit}}.',
     acs_url_binding_not_supported:
       'Solo se admite la vinculación HTTP-POST para recibir aserciones SAML.',
+    acs_url_scheme_not_supported:
+      'Solo se admiten los esquemas HTTP y HTTPS para la URL del Assertion Consumer Service.',
     can_not_delete_active_secret: 'No se puede eliminar el secreto activo.',
     no_active_secret: 'No se encontró un secreto activo.',
     entity_id_required: 'Se requiere un ID de entidad para generar metadatos.',

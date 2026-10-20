@@ -1,10 +1,20 @@
 const account_center = {
-  header: {
-    title: 'Центр аккаунта',
-  },
   home: {
     title: 'Страница не найдена',
     description: 'Эта страница недоступна.',
+  },
+  page: {
+    title: 'Аккаунт',
+    security_title: 'Безопасность',
+    security_description: 'Измените здесь настройки аккаунта, чтобы обеспечить его безопасность.',
+    profile_title: 'Личная информация',
+    profile_description: 'Измените здесь свою личную информацию.',
+    sidebar_personal_info: 'Личная информация',
+    sidebar_security: 'Безопасность',
+    sidebar_sessions: 'Сессии',
+    support: 'Поддержка',
+    user_menu: 'Меню пользователя',
+    sign_out: 'Выйти',
   },
   verification: {
     title: 'Проверка безопасности',
@@ -15,11 +25,14 @@ const account_center = {
     error_verify_failed: 'Не удалось подтвердить. Введите код ещё раз.',
     verification_required: 'Срок действия проверки истёк. Подтвердите личность ещё раз.',
     try_another_method: 'Попробовать другой способ подтверждения',
+    no_available_methods_title: 'Нет доступных способов подтверждения',
+    no_available_methods_description:
+      'У вас не настроены способы подтверждения. Сначала добавьте к аккаунту пароль, email или номер телефона.',
   },
   password_verification: {
     title: 'Подтвердите пароль',
     description: 'Чтобы защитить аккаунт, введите пароль для подтверждения своей личности.',
-    error_failed: 'Проверка не удалась. Проверьте пароль.',
+    error_failed: 'Неверный пароль. Проверьте введённые данные.',
   },
   verification_method: {
     password: {
@@ -54,20 +67,95 @@ const account_center = {
   username: {
     title: 'Установить имя пользователя',
     description: 'Имя пользователя может содержать только буквы, цифры и символы подчеркивания.',
+    policy_description: '{{requirements}}',
     success: 'Имя пользователя успешно обновлено.',
+  },
+  security: {
+    add: 'Добавить',
+    change: 'Изменить',
+    remove: 'Удалить',
+    not_set: 'Не задано',
+    social_sign_in: 'Социальный вход',
+    social_not_linked: 'Не привязано',
+    email_phone: 'Электронная почта / Телефон',
+    email: 'Электронная почта',
+    phone: 'Телефон',
+    password: 'Пароль',
+    configured: 'Настроено',
+    not_configured: 'Не настроено',
+    two_step_verification: 'Двухэтапная проверка',
+    authenticator_app: 'Приложение для аутентификации',
+    passkeys: 'Passkeys',
+    backup_codes: 'Резервные коды',
+    email_verification_code: 'Код подтверждения по электронной почте',
+    phone_verification_code: 'Код подтверждения по телефону',
+    passkeys_count_one: '{{count}} passkey',
+    passkeys_count_other: '{{count}} passkeys',
+    backup_codes_count_one: '{{count}} код остался',
+    backup_codes_count_other: '{{count}} кодов осталось',
+    view: 'Просмотр',
+    manage: 'Управление',
+    turn_on_2_step_verification_description:
+      'Добавьте дополнительный уровень безопасности. При входе вам будет предложен второй шаг верификации.',
+    turn_off_2_step_verification: 'Отключить двухэтапную верификацию',
+    turn_off_2_step_verification_description:
+      'Отключение двухэтапной верификации удалит дополнительный уровень защиты вашей учётной записи при входе. Вы уверены, что хотите продолжить?',
+    disable_2_step_verification: 'Отключить',
+    no_verification_method_warning:
+      'Вы не добавили второй способ верификации. Добавьте хотя бы один, чтобы включить двухэтапную верификацию при входе.',
+    passkey_sign_in_prompt: 'Предлагать настроить passkey',
+    passkey_sign_in_prompt_description:
+      'Когда включено, вам будет предложено настроить passkey для более быстрого и безопасного входа.',
+    account_removal: 'Удаление аккаунта',
+    delete_your_account: 'Удалите свой аккаунт',
+    delete_account: 'Удалить аккаунт',
+    remove_username_confirmation_title: 'Удалить имя пользователя',
+    remove_username_confirmation_description:
+      'После удаления вы больше не сможете входить с этим именем пользователя. Вы уверены, что хотите продолжить?',
+    remove_email_confirmation_title: 'Удалить адрес электронной почты',
+    remove_email_confirmation_description:
+      'После удаления вы больше не сможете входить с этим адресом электронной почты. Вы уверены, что хотите продолжить?',
+    remove_phone_confirmation_title: 'Удалить номер телефона',
+    remove_phone_confirmation_description:
+      'После удаления вы больше не сможете входить с этим номером телефона. Вы уверены, что хотите продолжить?',
+    email_removed: 'Адрес электронной почты успешно удалён.',
+    phone_removed: 'Номер телефона успешно удалён.',
+    username_removed: 'Имя пользователя успешно удалено.',
+    trusted_devices: {
+      title: 'Доверенные устройства MFA',
+      current_device: 'Текущее устройство',
+      expires_on: 'Срок действия до {{date}}',
+      unknown_location: 'Неизвестное местоположение',
+      remove: 'Удалить',
+      removed: 'Доверенное устройство успешно удалено.',
+      loading: 'Загрузка...',
+      empty: 'Нет доверенных устройств.',
+      load_failed: 'Не удалось загрузить доверенные устройства. Повторите попытку.',
+      retry: 'Повторить',
+      remove_confirmation_title: 'Удалить доверенное устройство?',
+      remove_confirmation_description:
+        'При следующем входе на этом устройстве вам потребуется снова пройти MFA. Текущий сеанс останется активным.',
+    },
+  },
+  social: {
+    linked: '{{connector}} успешно привязан.',
+    not_enabled:
+      'Этот способ входа через социальную сеть не включён. Обратитесь к администратору за помощью.',
+    removed: '{{connector}} успешно удален.',
+    remove_confirmation_title: 'Удалить социальный аккаунт',
+    remove_confirmation_description:
+      'Если вы удалите {{connector}}, возможно, вы не сможете входить с его помощью, пока не добавите его снова.',
   },
   password: {
     title: 'Установить пароль',
     description: 'Создайте новый пароль, чтобы защитить свой аккаунт.',
     success: 'Пароль успешно обновлён.',
   },
-
   code_verification: {
     send: 'Отправить код подтверждения',
     resend: 'Не получили? <a>Отправить код подтверждения ещё раз</a>',
-    resend_countdown: 'Не получили?<span> Повторная отправка через {{seconds}} с.</span>',
+    resend_countdown: 'Не получили? Повторная отправка через {{seconds}} с.',
   },
-
   email_verification: {
     title: 'Подтвердите свою почту',
     prepare_description:
@@ -76,7 +164,9 @@ const account_center = {
     send: 'Отправить код подтверждения',
     description: 'Код подтверждения отправлен на {{email}}. Введите код, чтобы продолжить.',
     resend: 'Не получили? <a>Отправить код подтверждения ещё раз</a>',
-    resend_countdown: 'Не получили?<span> Повторная отправка через {{seconds}} с.</span>',
+    not_received: 'Не получили?',
+    resend_action: 'Отправить код подтверждения ещё раз',
+    resend_countdown: 'Не получили? Повторная отправка через {{seconds}} с.',
     error_send_failed: 'Не удалось отправить код подтверждения. Попробуйте позже.',
     error_verify_failed: 'Не удалось подтвердить. Введите код ещё раз.',
     error_invalid_code: 'Код подтверждения недействителен или истёк.',
@@ -90,7 +180,7 @@ const account_center = {
     description:
       'Код подтверждения отправлен на ваш телефон {{phone}}. Введите код, чтобы продолжить.',
     resend: 'Не получили? <a>Отправить код подтверждения ещё раз</a>',
-    resend_countdown: 'Не получили?<span> Повторная отправка через {{seconds}} с.</span>',
+    resend_countdown: 'Не получили? Повторная отправка через {{seconds}} с.',
     error_send_failed: 'Не удалось отправить код подтверждения. Попробуйте позже.',
     error_verify_failed: 'Не удалось подтвердить. Введите код ещё раз.',
     error_invalid_code: 'Код подтверждения недействителен или истёк.',
@@ -99,14 +189,15 @@ const account_center = {
     totp_already_added:
       'Вы уже добавили приложение для аутентификации. Пожалуйста, сначала удалите существующее.',
     totp_not_enabled:
-      'Приложение для аутентификации не включено. Пожалуйста, свяжитесь с администратором, чтобы включить его.',
+      'Приложение для аутентификации OTP не включено. Обратитесь к администратору за помощью.',
     backup_code_already_added:
       'У вас уже есть активные резервные коды. Пожалуйста, используйте или удалите их перед созданием новых.',
-    backup_code_not_enabled:
-      'Резервный код не включен. Пожалуйста, свяжитесь с администратором, чтобы включить его.',
+    backup_code_not_enabled: 'Резервный код не включен. Обратитесь к администратору за помощью.',
     backup_code_requires_other_mfa:
       'Резервные коды требуют предварительной настройки другого метода MFA.',
-    passkey_not_enabled: 'Passkey не включен. Свяжитесь с администратором, чтобы включить его.',
+    passkey_not_enabled: 'Passkey не включен. Обратитесь к администратору за помощью.',
+    passkey_already_registered:
+      'Этот passkey уже зарегистрирован в вашем аккаунте. Пожалуйста, используйте другой аутентификатор.',
   },
   update_success: {
     default: {
@@ -125,7 +216,6 @@ const account_center = {
       title: 'Имя пользователя изменено!',
       description: 'Ваше имя пользователя было успешно обновлено.',
     },
-
     password: {
       title: 'Пароль изменен!',
       description: 'Ваш пароль был успешно обновлен.',
@@ -134,21 +224,17 @@ const account_center = {
       title: 'Приложение для аутентификации добавлено!',
       description: 'Ваше приложение для аутентификации было успешно привязано к вашему аккаунту.',
     },
+    totp_replaced: {
+      title: 'Приложение для аутентификации заменено!',
+      description: 'Ваше приложение для аутентификации было успешно заменено.',
+    },
     backup_code: {
       title: 'Резервные коды созданы!',
       description: 'Ваши резервные коды сохранены. Храните их в надежном месте.',
     },
-    backup_code_deleted: {
-      title: 'Резервные коды удалены!',
-      description: 'Ваши резервные коды были удалены из вашего аккаунта.',
-    },
     passkey: {
       title: 'Passkey добавлен!',
       description: 'Ваш passkey был успешно привязан к вашему аккаунту.',
-    },
-    passkey_deleted: {
-      title: 'Passkey удалён!',
-      description: 'Ваш passkey был удалён из вашего аккаунта.',
     },
     social: {
       title: 'Социальный аккаунт привязан!',
@@ -162,9 +248,6 @@ const account_center = {
     copy_hint: 'Обязательно скопируйте их и сохраните в надежном месте.',
     generate_new_title: 'Сгенерировать новые резервные коды',
     generate_new: 'Сгенерировать новые резервные коды',
-    delete_confirmation_title: 'Удалить резервные коды',
-    delete_confirmation_description:
-      'Если вы удалите эти резервные коды, вы не сможете использовать их для подтверждения.',
   },
   passkey: {
     title: 'Passkeys',
@@ -173,15 +256,44 @@ const account_center = {
     never_used: 'Никогда',
     unnamed: 'Безымянный passkey',
     renamed: 'Passkey успешно переименован.',
+    deleted: 'Passkey успешно удалён.',
     add_another_title: 'Добавить другой passkey',
     add_another_description:
       'Зарегистрируйте свой passkey с помощью биометрии устройства, ключей безопасности (например, YubiKey) или других доступных методов.',
     add_passkey: 'Добавить passkey',
-    delete_confirmation_title: 'Удалить passkey',
+    delete_confirmation_title: 'Удалить ваш passkey',
     delete_confirmation_description:
-      'Вы уверены, что хотите удалить "{{name}}"? Вы больше не сможете использовать этот passkey для входа.',
+      'Если вы удалите этот passkey, вы не сможете использовать его для проверки.',
     rename_passkey: 'Переименовать passkey',
     rename_description: 'Введите новое имя для этого passkey.',
+    name_this_passkey: 'Назвать этот passkey устройства',
+    name_passkey_description:
+      'Вы успешно подтвердили это устройство для двухэтапной аутентификации. Настройте имя, чтобы различать ключи, если их несколько.',
+    name_input_label: 'Имя',
+  },
+  sessions: {
+    page_title: 'Сессии',
+    page_description: 'Управляйте активными сессиями и авторизованными сторонними приложениями.',
+    title: 'Сессии',
+    current_session: 'Текущая сессия',
+    signed_in_at: 'Вход выполнен {{date}}',
+    revoke_session: 'Выйти',
+    revoke_session_title: 'Завершить сессию',
+    revoke_session_description:
+      'Это завершит сессию и отзовёт весь связанный доступ. Вы уверены, что хотите продолжить?',
+    no_other_sessions: 'Нет других активных сессий.',
+    loading: 'Загрузка...',
+    third_party_apps_title: 'Сторонние приложения',
+    no_third_party_apps: 'Нет авторизованных сторонних приложений.',
+    third_party_apps_load_failed: 'Не удалось загрузить сторонние приложения. Повторите попытку.',
+    granted_at: 'Авторизовано {{date}}',
+    dynamic_app: 'Динамическое приложение',
+    client_id: 'ID клиента: {{clientId}}',
+    revoke_grant: 'Удалить',
+    revoke_grant_title: 'Удалить доступ стороннего приложения',
+    revoke_grant_description:
+      'Это отзовёт доступ, предоставленный этому приложению. Ранее выданные токены доступа могут оставаться действительными до истечения срока их действия. Вы уверены, что хотите продолжить?',
+    revoke_grant_failed: 'Не удалось отозвать некоторые разрешения. Пожалуйста, попробуйте снова.',
   },
 };
 

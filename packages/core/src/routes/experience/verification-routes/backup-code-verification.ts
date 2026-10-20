@@ -1,4 +1,9 @@
-import { backupCodeVerificationVerifyPayloadGuard, VerificationType } from '@logto/schemas';
+import {
+  AdditionalIdentifier,
+  SentinelActivityAction,
+  backupCodeVerificationVerifyPayloadGuard,
+  VerificationType,
+} from '@logto/schemas';
 import { Action } from '@logto/schemas/lib/types/log/interaction.js';
 import type Router from 'koa-router';
 import { z } from 'zod';
@@ -8,6 +13,7 @@ import koaGuard from '#src/middleware/koa-guard.js';
 import type TenantContext from '#src/tenants/TenantContext.js';
 import assertThat from '#src/utils/assert-that.js';
 
+import { withSentinel } from '../classes/libraries/sentinel-guard.js';
 import { BackupCodeVerification } from '../classes/verifications/backup-code-verification.js';
 import { experienceRoutes } from '../const.js';
 import koaExperienceVerificationsAuditLog from '../middleware/koa-experience-verifications-audit-log.js';
@@ -17,7 +23,7 @@ export default function backupCodeVerificationRoutes<T extends ExperienceInterac
   router: Router<unknown, T>,
   tenantContext: TenantContext
 ) {
-  const { libraries, queries } = tenantContext;
+  const { libraries, queries, sentinel } = tenantContext;
 
   router.post(
     `${experienceRoutes.verification}/backup-code/generate`,
@@ -85,7 +91,7 @@ export default function backupCodeVerificationRoutes<T extends ExperienceInterac
       });
 
       assertThat(
-        experienceInteraction.identifiedUserId,
+        experienceInteraction.subjectUserId,
         new RequestError({
           code: 'session.identifier_not_found',
           status: 404,
@@ -95,12 +101,31 @@ export default function backupCodeVerificationRoutes<T extends ExperienceInterac
       const backupCodeVerificationRecord = BackupCodeVerification.create(
         libraries,
         queries,
-        experienceInteraction.identifiedUserId
+        experienceInteraction.subjectUserId
       );
 
-      await backupCodeVerificationRecord.verify(code);
+      await withSentinel(
+        {
+          ctx,
+          sentinel,
+          queries,
+          action: SentinelActivityAction.MfaBackupCode,
+          identifier: {
+            type: AdditionalIdentifier.UserId,
+            value: experienceInteraction.subjectUserId,
+          },
+          payload: {
+            verificationId: backupCodeVerificationRecord.id,
+          },
+        },
+        backupCodeVerificationRecord.verify(code)
+      );
 
       ctx.experienceInteraction.setVerificationRecord(backupCodeVerificationRecord);
+      ctx.experienceInteraction.consumeForMfa(
+        VerificationType.BackupCode,
+        backupCodeVerificationRecord.id
+      );
 
       await ctx.experienceInteraction.save();
 

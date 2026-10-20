@@ -41,6 +41,8 @@ const paywall = {
   scopes_per_role_other:
     '已达到 <planName/> 的{{count, number}}个角色每个权限限制。升级计划以添加额外的角色和权限。如需任何帮助，请 <a>联系我们</a>。',
   saml_applications_oss: '额外的 SAML 应用可用于 Logto Enterprise 计划。如需帮助，请联系我们。',
+  saml_applications_oss_limit_notice:
+    '你的开源实例最多支持 {{limit}} 个 SAML 应用。如需添加更多应用，请了解<selfHostedPlans>自托管计划</selfHostedPlans>或使用 Logto Cloud。',
   logto_pricing_button_text: 'Logto 云定价',
   saml_applications: '额外的 SAML 应用可在 Logto Enterprise 计划中使用。如果需要帮助，请联系我们。',
   saml_applications_add_on:
@@ -69,6 +71,8 @@ const paywall = {
     '通过升级到 Pro 计划解锁高级安全功能。如有任何问题，请不要犹豫 <a>联系我们</a>。',
   collect_user_profile:
     '升级到付费计划以解锁在新用户注册期间收集更多用户资料信息的功能。如有任何问题，请不要犹豫 <a>联系我们</a>。',
+  passkey_sign_in:
+    '升级到付费计划，解锁通行密钥登录功能和高级权益。如有任何问题，请随时 <a>联系我们</a>。',
 };
 
 export default Object.freeze(paywall);

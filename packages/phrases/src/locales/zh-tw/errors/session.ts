@@ -37,6 +37,23 @@ const session = {
     mfa_factor_not_enabled: 'MFA 因素未啟用。',
     suggest_additional_mfa: '為了更強的保護，建議新增另一種多重驗證方式。你可以跳過此步驟並繼續。',
   },
+  trusted_device_suggest_opt_in: '請選擇是否信任此裝置。',
+  step_up: {
+    invalid_interaction_event: '升級驗證僅適用於登入互動。',
+    subject_not_found: '找不到用於升級驗證的已驗證工作階段。請重新登入。',
+    forbidden_route: '升級驗證期間不允許存取此路由。',
+    forbidden_identifier: '升級驗證期間不允許提供識別碼。請移除 identifier 欄位後重試。',
+    acr_not_satisfied: '已完成的驗證不符合要求的驗證情境，請驗證其他方式。',
+    require_verification: '必須使用您現有的任一驗證方式進行驗證，才能達到要求的驗證情境。',
+  },
+  passkey_sign_in: {
+    pending_info_not_found: '未找到待處理的 Passkey 登入資訊。請重新啟動登入流程。',
+    conflict_rp_id: 'Relying Party ID 不相符。請使用正確的用戶端登入。',
+    sso_users_not_allowed: 'SSO 使用者無法使用 Passkey 登入選項。',
+  },
+  password_expiration: {
+    reset_not_allowed: '只有在目前登入階段的密碼已過期後，才允許重設密碼。',
+  },
   sso_enabled: '該郵箱已開啟單點登錄，請使用 SSO 登錄。',
   captcha_required: '需要驗證碼。',
   captcha_failed: '驗證碼驗證失敗。',

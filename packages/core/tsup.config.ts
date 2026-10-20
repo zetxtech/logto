@@ -7,8 +7,7 @@ export const config = Object.freeze({
   entry: ['src/index.ts', 'src/workers/tasks/**/*.ts'],
   outDir: 'build',
   onSuccess: 'pnpm run copy:apidocs',
-  // Mark adm-zip as external to avoid "Dynamic require of fs is not supported" error
-  // adm-zip is a CommonJS module that uses require() internally
+  // CommonJS adm-zip requires Node built-ins at runtime.
   noExternal: [],
   external: ['adm-zip'],
 } satisfies Options);

@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import Info from '@/assets/icons/circle-info.svg?react';
 import Copy from '@/assets/icons/copy.svg?react';
-import Info from '@/assets/icons/info.svg?react';
-import TriangleRight from '@/assets/icons/triangle-right.svg?react';
-import FlipOnRtl from '@/ds-components/FlipOnRtl';
+import Start from '@/assets/icons/start.svg?react';
 import IconButton from '@/ds-components/IconButton';
 import { Tooltip } from '@/ds-components/Tip';
 
@@ -16,9 +15,10 @@ type Props = {
   readonly path: string;
   readonly tooltip: string;
   readonly tenantEndpoint?: URL;
+  readonly isPreviewHidden?: boolean;
 };
 
-function PrebuiltUiUrlItem({ path, tooltip, tenantEndpoint }: Props) {
+function PrebuiltUiUrlItem({ path, tooltip, tenantEndpoint, isPreviewHidden }: Props) {
   const { t } = useTranslation(undefined, { keyPrefix: 'admin_console.general' });
   const copyIconRef = useRef<HTMLButtonElement>(null);
   const [copyState, setCopyState] = useState<CopyState>('copy');
@@ -32,9 +32,8 @@ function PrebuiltUiUrlItem({ path, tooltip, tenantEndpoint }: Props) {
   }, []);
 
   const handleCopy = async () => {
-    copyIconRef.current?.blur();
     setCopyState('copying');
-    await navigator.clipboard.writeText(fullUrl);
+    await navigator.clipboard.writeText(path);
     setCopyState('copied');
   };
 
@@ -61,13 +60,13 @@ function PrebuiltUiUrlItem({ path, tooltip, tenantEndpoint }: Props) {
             <Copy className={styles.icon} />
           </IconButton>
         </Tooltip>
-        <Tooltip content={t('live_preview')}>
-          <IconButton size="small" className={styles.iconButton} onClick={handleLivePreview}>
-            <FlipOnRtl>
-              <TriangleRight className={styles.icon} />
-            </FlipOnRtl>
-          </IconButton>
-        </Tooltip>
+        {!isPreviewHidden && (
+          <Tooltip content={t('live_preview')}>
+            <IconButton size="small" className={styles.iconButton} onClick={handleLivePreview}>
+              <Start className={styles.icon} />
+            </IconButton>
+          </Tooltip>
+        )}
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+/* eslint-disable max-lines */
 import {
   MfaFactor,
   MfaPolicy,
@@ -75,6 +76,124 @@ describe('admin console sign-in experience', () => {
     await expectRejects(updateSignInExperience(newSignInExperience), {
       code: 'sign_in_experiences.passwordless_requires_verify',
       status: 400,
+    });
+  });
+
+  describe('adaptive mfa', () => {
+    beforeEach(async () => {
+      await updateSignInExperience({
+        mfa: {
+          policy: MfaPolicy.PromptAtSignInAndSignUp,
+          factors: [],
+        },
+        adaptiveMfa: {
+          enabled: false,
+        },
+      });
+    });
+
+    it('should reject adaptive mfa enablement when mfa is disabled', async () => {
+      await expectRejects(updateSignInExperience({ adaptiveMfa: { enabled: true } }), {
+        code: 'sign_in_experiences.adaptive_mfa_requires_mfa',
+        status: 422,
+      });
+    });
+
+    it('should allow enabling adaptive mfa when mfa is already enabled', async () => {
+      await updateSignInExperience({
+        mfa: {
+          policy: MfaPolicy.PromptAtSignInAndSignUp,
+          factors: [MfaFactor.TOTP],
+        },
+      });
+
+      const adaptiveMfa = { enabled: true };
+
+      const signInExperience = await updateSignInExperience({
+        adaptiveMfa,
+        mfa: {
+          policy: MfaPolicy.PromptAtSignInAndSignUpMandatory,
+          factors: [MfaFactor.TOTP],
+        },
+      });
+      expect(signInExperience.adaptiveMfa).toEqual(adaptiveMfa);
+    });
+
+    it('should allow enabling adaptive mfa with mfa in the same request', async () => {
+      const adaptiveMfa = { enabled: true };
+      const mfa = {
+        policy: MfaPolicy.PromptAtSignInAndSignUpMandatory,
+        factors: [MfaFactor.TOTP],
+      };
+
+      const signInExperience = await updateSignInExperience({ adaptiveMfa, mfa });
+
+      expect(signInExperience.adaptiveMfa).toEqual(adaptiveMfa);
+      expect(signInExperience.mfa).toMatchObject(mfa);
+    });
+
+    it('should allow disabling mfa when adaptive mfa is already enabled', async () => {
+      await updateSignInExperience({
+        adaptiveMfa: { enabled: true },
+        mfa: {
+          policy: MfaPolicy.PromptAtSignInAndSignUpMandatory,
+          factors: [MfaFactor.TOTP],
+        },
+      });
+
+      const signInExperience = await updateSignInExperience({
+        mfa: {
+          policy: MfaPolicy.PromptAtSignInAndSignUp,
+          factors: [],
+        },
+      });
+
+      expect(signInExperience.mfa.factors).toEqual([]);
+      expect(signInExperience.adaptiveMfa).toEqual({ enabled: false });
+    });
+
+    it('should reject adaptive mfa when mfa policy is mandatory', async () => {
+      await updateSignInExperience({
+        mfa: {
+          policy: MfaPolicy.Mandatory,
+          factors: [MfaFactor.TOTP],
+        },
+      });
+
+      await expectRejects(updateSignInExperience({ adaptiveMfa: { enabled: true } }), {
+        code: 'sign_in_experiences.adaptive_mfa_requires_non_skippable_policy',
+        status: 422,
+      });
+    });
+
+    it('should reject adaptive mfa when mfa policy is optional prompt policy', async () => {
+      await updateSignInExperience({
+        mfa: {
+          policy: MfaPolicy.PromptAtSignInAndSignUp,
+          factors: [MfaFactor.TOTP],
+        },
+      });
+
+      await expectRejects(updateSignInExperience({ adaptiveMfa: { enabled: true } }), {
+        code: 'sign_in_experiences.adaptive_mfa_requires_non_skippable_policy',
+        status: 422,
+      });
+    });
+
+    it('should reject adaptive policy when adaptive mfa is disabled', async () => {
+      await expectRejects(
+        updateSignInExperience({
+          adaptiveMfa: { enabled: false },
+          mfa: {
+            policy: MfaPolicy.PromptAtSignInAndSignUpMandatory,
+            factors: [MfaFactor.TOTP],
+          },
+        }),
+        {
+          code: 'sign_in_experiences.non_adaptive_mfa_requires_skippable_policy',
+          status: 422,
+        }
+      );
     });
   });
 });
@@ -371,3 +490,4 @@ describe('MFA validation', () => {
     );
   });
 });
+/* eslint-enable max-lines */

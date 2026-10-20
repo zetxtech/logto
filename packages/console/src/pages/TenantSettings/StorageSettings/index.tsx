@@ -43,7 +43,6 @@ function StorageSettings() {
   });
 
   const {
-    register,
     watch,
     handleSubmit,
     reset,
@@ -73,21 +72,16 @@ function StorageSettings() {
 
   return (
     <>
-      <PageMeta titleKey="tenants.title" />
+      <PageMeta titleKey={['tenants.tabs.storage', 'tenants.title']} />
       <div className={styles.container}>
-        <FormCard
-          title={<DangerousRaw>Storage Provider</DangerousRaw>}
-          description="tenants.settings.description"
-        >
-          <div className={styles.description}>
-            Configure storage provider for custom UI assets (Bring Your UI). Required for uploading
-            custom sign-in experience.
-          </div>
+        <FormCard title="tenants.storage.title" description="tenants.storage.description">
           <div className={styles.statusCard} data-configured={isConfigured}>
             <span>
               {isConfigured
-                ? `Configured (${currentConfig?.provider === 'S3Storage' ? 'S3' : 'Azure'})`
-                : 'Not configured. Configure a storage provider to enable custom UI uploads.'}
+                ? t('tenants.storage.status_configured', {
+                    provider: currentConfig?.provider === 'S3Storage' ? 'S3' : 'Azure',
+                  })
+                : t('tenants.storage.status_not_configured')}
             </span>
             {isConfigured && (
               <Button type="default" size="small" title="general.delete" onClick={handleDelete} />
@@ -96,13 +90,7 @@ function StorageSettings() {
 
           <FormProvider {...methods}>
             <form className={styles.form}>
-              <FormField
-                title={
-                  <DangerousRaw>
-                    {t('tenants.storage.provider', { defaultValue: 'Provider' })}
-                  </DangerousRaw>
-                }
-              >
+              <FormField title="tenants.storage.provider">
                 <RadioGroup
                   name="provider"
                   value={selectedProvider}

@@ -1,10 +1,12 @@
 import Button from '@experience/shared/components/Button';
-import { AccountCenterControlValue, MfaFactor, type Mfa } from '@logto/schemas';
+import InputField from '@experience/shared/components/InputFields/InputField';
+import { AccountCenterControlValue, MfaFactor } from '@logto/schemas';
 import { trySafe } from '@silverhand/essentials';
-import { browserSupportsWebAuthn, startRegistration } from '@simplewebauthn/browser';
-import { useCallback, useContext, useEffect, useState } from 'react';
+import { browserSupportsWebAuthn, startRegistration, WebAuthnError } from '@simplewebauthn/browser';
+import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { UAParser as parseUa } from 'ua-parser-js';
 
 import LoadingContext from '@ac/Providers/LoadingContextProvider/LoadingContext';
 import PageContext from '@ac/Providers/PageContextProvider/PageContext';
@@ -12,19 +14,17 @@ import {
   createWebAuthnRegistration,
   verifyWebAuthnRegistration,
   addWebAuthnMfa,
-  getMfaVerifications,
 } from '@ac/apis/mfa';
 import ErrorPage from '@ac/components/ErrorPage';
 import VerificationMethodList from '@ac/components/VerificationMethodList';
-import { backupCodesGenerateRoute, passkeySuccessRoute } from '@ac/constants/routes';
+import { passkeySuccessRoute } from '@ac/constants/routes';
 import useApi from '@ac/hooks/use-api';
 import useErrorHandler from '@ac/hooks/use-error-handler';
 import SecondaryPageLayout from '@ac/layouts/SecondaryPageLayout';
+import { isWebAuthnConfigurable } from '@ac/utils/security-page';
+import { sessionStorage } from '@ac/utils/session-storage';
 
 import styles from './index.module.scss';
-
-const isWebAuthnEnabled = (mfa?: Mfa) => mfa?.factors.includes(MfaFactor.WebAuthn) ?? false;
-const isBackupCodeEnabled = (mfa?: Mfa) => mfa?.factors.includes(MfaFactor.BackupCode) ?? false;
 
 const PasskeyBinding = () => {
   const { t } = useTranslation();
@@ -32,20 +32,30 @@ const PasskeyBinding = () => {
   const { loading } = useContext(LoadingContext);
   const { accountCenterSettings, experienceSettings, verificationId, setVerificationId, setToast } =
     useContext(PageContext);
-  const getMfaRequest = useApi(getMfaVerifications);
-  const createRegistrationRequest = useApi(createWebAuthnRegistration);
+  const createRegistrationRequest = useApi(createWebAuthnRegistration, { silent: true });
   const verifyRegistrationRequest = useApi(verifyWebAuthnRegistration);
   const addWebAuthnRequest = useApi(addWebAuthnMfa);
   const handleError = useErrorHandler();
 
   const [isWebAuthnSupported, setIsWebAuthnSupported] = useState<boolean>();
-  const [hasBackupCodes, setHasBackupCodes] = useState<boolean>();
   // Pre-fetched WebAuthn registration options to ensure startRegistration() is called
   // synchronously in the click handler (required for iOS Safari/WKWebView user gesture)
   const [registrationData, setRegistrationData] = useState<{
     verificationRecordId: string;
     registrationOptions: Parameters<typeof startRegistration>[0];
   }>();
+  // State for the naming step
+  const [webAuthnVerificationRecordId, setWebAuthnVerificationRecordId] = useState<string>();
+  const [passkeyName, setPasskeyName] = useState<string>('');
+
+  // Generate default passkey name from user-agent
+  const defaultPasskeyName = useMemo(() => {
+    const { browser, os } = parseUa(navigator.userAgent);
+    if (browser.name && os.name) {
+      return `${browser.name} on ${os.name}`;
+    }
+    return '';
+  }, []);
 
   // Check WebAuthn browser support on mount
   useEffect(() => {
@@ -75,22 +85,11 @@ const PasskeyBinding = () => {
     void fetchRegistrationOptions();
   }, [verificationId, createRegistrationRequest]);
 
-  // Check if user has backup codes
   useEffect(() => {
-    const checkExistingMfa = async () => {
-      const [error, result] = await getMfaRequest();
-
-      if (error) {
-        setHasBackupCodes(false);
-        return;
-      }
-
-      const hasBackup = result?.some((mfa) => mfa.type === MfaFactor.BackupCode) ?? false;
-      setHasBackupCodes(hasBackup);
-    };
-
-    void checkExistingMfa();
-  }, [getMfaRequest]);
+    if (verificationId && isWebAuthnSupported !== false) {
+      sessionStorage.clearRouteRestore();
+    }
+  }, [isWebAuthnSupported, verificationId]);
 
   const handleAddPasskey = useCallback(async () => {
     if (!verificationId || loading || !registrationData) {
@@ -104,6 +103,30 @@ const PasskeyBinding = () => {
     const credential = await trySafe(
       async () => startRegistration(registrationOptions),
       (error) => {
+        // User cancelled the WebAuthn dialog, no need to show error
+        if (
+          (error instanceof DOMException || error instanceof Error) &&
+          error.name === 'NotAllowedError'
+        ) {
+          return;
+        }
+
+        if (error instanceof WebAuthnError) {
+          switch (error.code) {
+            case 'ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED': {
+              setToast(t('account_center.mfa.passkey_already_registered'));
+              return;
+            }
+            case 'ERROR_CEREMONY_ABORTED': {
+              // User cancelled the operation, no need to show error
+              return;
+            }
+            default: {
+              break;
+            }
+          }
+        }
+
         console.error('WebAuthn registration failed:', error);
         setToast(t('mfa.webauthn_failed_to_create'));
       }
@@ -128,9 +151,29 @@ const PasskeyBinding = () => {
       return;
     }
 
-    // Step 3: Add WebAuthn MFA to user
+    // Step 3: Show naming step instead of directly adding the MFA
+    setWebAuthnVerificationRecordId(verifyResponse.verificationRecordId);
+    setPasskeyName(defaultPasskeyName);
+  }, [
+    defaultPasskeyName,
+    handleError,
+    loading,
+    registrationData,
+    setToast,
+    t,
+    verificationId,
+    verifyRegistrationRequest,
+  ]);
+
+  const handleSubmitName = useCallback(async () => {
+    if (!verificationId || !webAuthnVerificationRecordId || loading) {
+      return;
+    }
+
+    // Add WebAuthn MFA to user with the custom name
     const [addError] = await addWebAuthnRequest(verificationId, {
-      newIdentifierVerificationRecordId: verifyResponse.verificationRecordId,
+      newIdentifierVerificationRecordId: webAuthnVerificationRecordId,
+      name: passkeyName.trim() || undefined,
     });
 
     if (addError) {
@@ -143,38 +186,31 @@ const PasskeyBinding = () => {
       return;
     }
 
-    // Step 4: Navigate to success or backup code setup
-    if (isBackupCodeEnabled(experienceSettings?.mfa) && !hasBackupCodes) {
-      void navigate(backupCodesGenerateRoute, { replace: true });
-      return;
-    }
-
-    void navigate(passkeySuccessRoute, { replace: true });
+    navigate(passkeySuccessRoute, { replace: true });
   }, [
     addWebAuthnRequest,
-    experienceSettings?.mfa,
     handleError,
-    hasBackupCodes,
     loading,
     navigate,
-    registrationData,
+    passkeyName,
     setToast,
     setVerificationId,
     t,
     verificationId,
-    verifyRegistrationRequest,
+    webAuthnVerificationRecordId,
   ]);
 
   if (
     !accountCenterSettings?.enabled ||
-    accountCenterSettings.fields.mfa !== AccountCenterControlValue.Edit
+    (accountCenterSettings.fields.passkey ?? accountCenterSettings.fields.mfa) !==
+      AccountCenterControlValue.Edit
   ) {
     return (
       <ErrorPage titleKey="error.something_went_wrong" messageKey="error.feature_not_enabled" />
     );
   }
 
-  if (!isWebAuthnEnabled(experienceSettings?.mfa)) {
+  if (!isWebAuthnConfigurable(experienceSettings)) {
     return (
       <ErrorPage
         titleKey="error.something_went_wrong"
@@ -193,6 +229,36 @@ const PasskeyBinding = () => {
     return <VerificationMethodList />;
   }
 
+  // Show naming step after WebAuthn registration is verified
+  if (webAuthnVerificationRecordId) {
+    return (
+      <SecondaryPageLayout
+        title="account_center.passkey.name_this_passkey"
+        description="account_center.passkey.name_passkey_description"
+      >
+        <div className={styles.container}>
+          <InputField
+            name="passkeyName"
+            label={t('account_center.passkey.name_input_label')}
+            value={passkeyName}
+            onChange={({ currentTarget }) => {
+              setPasskeyName(currentTarget.value);
+            }}
+          />
+          <Button
+            title="action.continue"
+            type="primary"
+            className={styles.submitButton}
+            isLoading={loading}
+            onClick={() => {
+              void handleSubmitName();
+            }}
+          />
+        </div>
+      </SecondaryPageLayout>
+    );
+  }
+
   return (
     <SecondaryPageLayout title="mfa.create_a_passkey" description="mfa.create_passkey_description">
       <div className={styles.container}>
@@ -200,7 +266,8 @@ const PasskeyBinding = () => {
           title="action.continue"
           type="primary"
           className={styles.submitButton}
-          isLoading={loading || !registrationData}
+          isLoading={loading}
+          isDisabled={!registrationData}
           onClick={() => {
             void handleAddPasskey();
           }}

@@ -34,7 +34,7 @@ jest.mock('#src/env-set/index.js', () => ({
 const mockVerifySocialIdentity = jest
   .fn()
   .mockResolvedValue({ id: 'foo', email: 'test@example.com' });
-jest.mock('#src/routes/interaction/utils/social-verification.js', () => ({
+jest.mock('#src/libraries/verification-helpers/social-verification.js', () => ({
   verifySocialIdentity: mockVerifySocialIdentity,
 }));
 
@@ -243,7 +243,8 @@ describe('SocialVerification', () => {
       expect(getUserInfoWithOptionalTokenResponse).toHaveBeenCalledWith(
         'google',
         connectorData,
-        expect.any(Function)
+        expect.any(Function),
+        ctx
       );
     });
 
@@ -327,7 +328,8 @@ describe('SocialVerification', () => {
       expect(getUserInfoWithOptionalTokenResponse).toHaveBeenCalledWith(
         'google',
         connectorData,
-        expect.any(Function)
+        expect.any(Function),
+        ctx
       );
     });
   });

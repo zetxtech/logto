@@ -2,9 +2,22 @@ import { type TFuncKey } from 'i18next';
 
 import { type LogtoSkuQuota } from '@/types/skus';
 
+type SkuQuotaItemPhraseKey = Exclude<
+  keyof LogtoSkuQuota,
+  // Actions availability, hosted-email caps, and Console SSO quotas belong to their own features,
+  // not the plan quota table.
+  'actionsEnabled' | 'hostedEmailLimit' | 'hostedEmailDailyLimit' | 'consoleSsoConnectorLimit'
+>;
+
+export const isSkuQuotaItemPhraseKey = (key: keyof LogtoSkuQuota): key is SkuQuotaItemPhraseKey =>
+  key !== 'actionsEnabled' &&
+  key !== 'hostedEmailLimit' &&
+  key !== 'hostedEmailDailyLimit' &&
+  key !== 'consoleSsoConnectorLimit';
+
 /* === for new pricing model === */
 export const skuQuotaItemPhrasesMap: Record<
-  keyof LogtoSkuQuota,
+  SkuQuotaItemPhraseKey,
   TFuncKey<'translation', 'admin_console.subscription.quota_item'>
 > = {
   mauLimit: 'mau_limit.name',
@@ -29,6 +42,7 @@ export const skuQuotaItemPhrasesMap: Record<
   subjectTokenEnabled: 'impersonation_enabled.name',
   bringYourUiEnabled: 'bring_your_ui_enabled.name',
   collectUserProfileEnabled: 'collect_user_profile_enabled.name',
+  passkeySignInEnabled: 'passkey_sign_in_enabled.name',
   idpInitiatedSsoEnabled: 'idp_initiated_sso_enabled.name',
   samlApplicationsLimit: 'saml_applications_limit.name',
   securityFeaturesEnabled: 'security_features_enabled.name',
@@ -36,7 +50,7 @@ export const skuQuotaItemPhrasesMap: Record<
 };
 
 export const skuQuotaItemUnlimitedPhrasesMap: Record<
-  keyof LogtoSkuQuota,
+  SkuQuotaItemPhraseKey,
   TFuncKey<'translation', 'admin_console.subscription.quota_item'>
 > = {
   mauLimit: 'mau_limit.unlimited',
@@ -61,6 +75,7 @@ export const skuQuotaItemUnlimitedPhrasesMap: Record<
   subjectTokenEnabled: 'impersonation_enabled.unlimited',
   bringYourUiEnabled: 'bring_your_ui_enabled.unlimited',
   collectUserProfileEnabled: 'collect_user_profile_enabled.unlimited',
+  passkeySignInEnabled: 'passkey_sign_in_enabled.unlimited',
   idpInitiatedSsoEnabled: 'idp_initiated_sso_enabled.unlimited',
   samlApplicationsLimit: 'saml_applications_limit.unlimited',
   securityFeaturesEnabled: 'security_features_enabled.unlimited',
@@ -68,7 +83,7 @@ export const skuQuotaItemUnlimitedPhrasesMap: Record<
 };
 
 export const skuQuotaItemLimitedPhrasesMap: Record<
-  keyof LogtoSkuQuota,
+  SkuQuotaItemPhraseKey,
   TFuncKey<'translation', 'admin_console.subscription.quota_item'>
 > = {
   mauLimit: 'mau_limit.limited',
@@ -93,6 +108,7 @@ export const skuQuotaItemLimitedPhrasesMap: Record<
   subjectTokenEnabled: 'impersonation_enabled.limited',
   bringYourUiEnabled: 'bring_your_ui_enabled.limited',
   collectUserProfileEnabled: 'collect_user_profile_enabled.limited',
+  passkeySignInEnabled: 'passkey_sign_in_enabled.limited',
   idpInitiatedSsoEnabled: 'idp_initiated_sso_enabled.limited',
   samlApplicationsLimit: 'saml_applications_limit.limited',
   securityFeaturesEnabled: 'security_features_enabled.limited',
@@ -100,7 +116,7 @@ export const skuQuotaItemLimitedPhrasesMap: Record<
 };
 
 export const skuQuotaItemNotEligiblePhrasesMap: Record<
-  keyof LogtoSkuQuota,
+  SkuQuotaItemPhraseKey,
   TFuncKey<'translation', 'admin_console.subscription.quota_item'>
 > = {
   mauLimit: 'mau_limit.not_eligible',
@@ -125,6 +141,7 @@ export const skuQuotaItemNotEligiblePhrasesMap: Record<
   subjectTokenEnabled: 'impersonation_enabled.not_eligible',
   bringYourUiEnabled: 'bring_your_ui_enabled.not_eligible',
   collectUserProfileEnabled: 'collect_user_profile_enabled.not_eligible',
+  passkeySignInEnabled: 'passkey_sign_in_enabled.not_eligible',
   idpInitiatedSsoEnabled: 'idp_initiated_sso_enabled.not_eligible',
   samlApplicationsLimit: 'saml_applications_limit.not_eligible',
   securityFeaturesEnabled: 'security_features_enabled.not_eligible',

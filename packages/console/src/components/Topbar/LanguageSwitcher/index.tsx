@@ -74,4 +74,5 @@ function LanguageSwitcher({ className }: Props) {
   );
 }
 
+// eslint-disable-next-line import/no-unused-modules -- Retained for fork customizations outside the built-in topbar.
 export default LanguageSwitcher;

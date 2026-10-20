@@ -11,12 +11,14 @@ concurrency:
 
 jobs:
   dockerize:
-    if: startsWith(github.ref, 'refs/tags/')
+    if: github.repository == 'logto-io/logto' && startsWith(github.ref, 'refs/tags/')
     environment: release
     runs-on: ubuntu-latest
     env:
       GHCR_TOKEN: ${{ secrets.BOT_PAT || github.token }}
-      HAS_DOCKERHUB_SECRETS: ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
+      HAS_DOCKERHUB_SECRETS: ${{ github.repository == 'logto-io/logto' && secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
+      LOGTO_OSS_SURVEY_ENDPOINT: ${{ vars.LOGTO_OSS_SURVEY_ENDPOINT }}
+      OSS_VALIDATION_IMAGE: logto:oss-release-validation
     permissions:
       contents: read
       packages: write
@@ -40,6 +42,38 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
             type=edge
+
+      - name: Validate OSS survey endpoint config
+        run: |
+          : "${LOGTO_OSS_SURVEY_ENDPOINT:?LOGTO_OSS_SURVEY_ENDPOINT is required for release builds}"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build OSS validation image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: ${{ env.OSS_VALIDATION_IMAGE }}
+          build-args: |
+            logto_oss_survey_endpoint=${{ env.LOGTO_OSS_SURVEY_ENDPOINT }}
+
+      - name: Verify injected OSS survey endpoint
+        run: |
+          set -euo pipefail
+
+          docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$OSS_VALIDATION_IMAGE" \
+            | grep -Fx "LOGTO_OSS_SURVEY_ENDPOINT=$LOGTO_OSS_SURVEY_ENDPOINT"
+
+          docker run --rm --entrypoint sh \
+            -e EXPECTED_LOGTO_OSS_SURVEY_ENDPOINT="$LOGTO_OSS_SURVEY_ENDPOINT" \
+            "$OSS_VALIDATION_IMAGE" \
+            -lc '
+              set -e
+              test "$LOGTO_OSS_SURVEY_ENDPOINT" = "$EXPECTED_LOGTO_OSS_SURVEY_ENDPOINT"
+              grep -R -F -- "$LOGTO_OSS_SURVEY_ENDPOINT" /etc/logto/packages/console/dist >/dev/null
+            '
 
       - name: Login to DockerHub
         if: ${{ env.HAS_DOCKERHUB_SECRETS == 'true' }}
@@ -65,6 +99,8 @@ jobs:
           project: g902cp6dvv
           context: .
           push: true
+          build-args: |
+            logto_oss_survey_endpoint=${{ env.LOGTO_OSS_SURVEY_ENDPOINT }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 
@@ -75,7 +111,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GHCR_TOKEN: ${{ secrets.BOT_PAT || github.token }}
-      HAS_DOCKERHUB_SECRETS: ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
+      HAS_DOCKERHUB_SECRETS: ${{ github.repository == 'logto-io/logto' && secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
     permissions:
       contents: read
       packages: write
@@ -131,7 +167,7 @@ jobs:
       GIT_TOKEN: ${{ secrets.BOT_PAT || github.token }}
       HAS_GPG_KEY: ${{ secrets.BOT_GPG_KEY != '' }}
 
-    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    if: ${{ github.repository == 'logto-io/logto' && !startsWith(github.ref, 'refs/tags/') }}
 
     steps:
       - uses: actions/checkout@v4
@@ -170,7 +206,7 @@ jobs:
   create-github-release:
     environment: release
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/')
+    if: github.repository == 'logto-io/logto' && startsWith(github.ref, 'refs/tags/')
 
     steps:
       - uses: actions/checkout@v4

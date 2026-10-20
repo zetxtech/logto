@@ -16,9 +16,13 @@ import {
   getConfigTemplateByType,
 } from '@logto/connector-kit';
 
-import { defaultMetadata, endpoint } from './constant.js';
+import { defaultHost, defaultMetadata, endpoint } from './constant.js';
 import type { PublicParameters } from './types.js';
 import { twilioSmsConfigGuard } from './types.js';
+
+// Phone number validity is checked upstream; only normalize a missing "+" for Twilio E.164 input.
+const toE164PhoneNumber = (phoneNumber: string) =>
+  phoneNumber.startsWith('+') ? phoneNumber : `+${phoneNumber}`;
 
 const sendMessage =
   (getConfig: GetConnectorConfig): SendMessageFunction =>
@@ -27,6 +31,7 @@ const sendMessage =
     const config = inputConfig ?? (await getConfig(defaultMetadata.id));
     validateConfig(config, twilioSmsConfigGuard);
     const { accountSID, authToken, fromMessagingServiceSID, disableRiskCheck } = config;
+    const host = config.host?.toLowerCase() ?? defaultHost;
     const template = getConfigTemplateByType(type, config);
 
     assert(
@@ -38,21 +43,24 @@ const sendMessage =
     );
 
     const parameters: PublicParameters = {
-      To: to,
+      To: toE164PhoneNumber(to),
       MessagingServiceSid: fromMessagingServiceSID,
       Body: replaceSendMessageHandlebars(template.content, payload),
       RiskCheck: disableRiskCheck ? 'disable' : 'enable',
     };
 
     try {
-      return await got.post(endpoint.replaceAll('{{accountSID}}', accountSID), {
-        headers: {
-          Authorization:
-            'Basic ' + Buffer.from([accountSID, authToken].join(':')).toString('base64'),
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: new URLSearchParams(parameters).toString(),
-      });
+      return await got.post(
+        endpoint.replaceAll('{{host}}', host).replaceAll('{{accountSID}}', accountSID),
+        {
+          headers: {
+            Authorization:
+              'Basic ' + Buffer.from([accountSID, authToken].join(':')).toString('base64'),
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          body: new URLSearchParams(parameters).toString(),
+        }
+      );
     } catch (error: unknown) {
       if (error instanceof HTTPError) {
         const {

@@ -1,15 +1,19 @@
 import { useHandleSignInCallback, useLogto } from '@logto/react';
 import { useEffect } from 'react';
 
+import { clearVerificationRecord } from './Providers/PageContextProvider/verification-storage';
+import GlobalLoading from './components/GlobalLoading';
+
 const Callback = () => {
   const { clearAllTokens } = useLogto();
 
   useEffect(() => {
     void clearAllTokens();
+    clearVerificationRecord();
   }, [clearAllTokens]);
 
   const { error } = useHandleSignInCallback(() => {
-    window.location.assign('/account');
+    window.location.replace('/account');
   });
 
   if (error) {
@@ -20,7 +24,7 @@ const Callback = () => {
         <button
           type="button"
           onClick={() => {
-            window.location.assign('/account');
+            window.location.replace('/account');
           }}
         >
           Back to sign in
@@ -29,7 +33,7 @@ const Callback = () => {
     );
   }
 
-  return <p>Finishing sign in…</p>;
+  return <GlobalLoading />;
 };
 
 export default Callback;

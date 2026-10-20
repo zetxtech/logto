@@ -19,6 +19,10 @@ const mfa = {
   verify_phone_verification_code_description: 'Ingrese el código enviado a su teléfono',
   send_to_email: 'Enviar a {{identifier}}',
   send_to_phone: 'Enviar a {{identifier}}',
+  onboarding: 'Activar la verificación de 2 pasos',
+  onboarding_description:
+    'Proteja su cuenta con la verificación de 2 pasos. Elija uno o más métodos: Passkey, aplicación de autenticación (OTP), código de verificación por SMS o códigos de respaldo.',
+  enable_mfa: 'Activar la verificación de 2 pasos',
   add_mfa_factors: 'Agregar verificación de 2 pasos',
   add_mfa_description:
     'La verificación de dos factores está habilitada. Seleccione su segundo método de verificación para iniciar sesión de forma segura.',
@@ -28,6 +32,7 @@ const mfa = {
   verify_mfa_description:
     'La verificación de 2 pasos se ha habilitado para esta cuenta. Seleccione la segunda forma de verificar su identidad.',
   add_authenticator_app: 'Agregar aplicación autenticadora',
+  replace_authenticator_app: 'Reemplazar aplicación autenticadora',
   step: 'Paso {{step, number}}: {{content}}',
   scan_qr_code: 'Escanee este código QR',
   scan_qr_code_description:
@@ -53,6 +58,8 @@ const mfa = {
   save_backup_code_description:
     'Puede usar uno de estos códigos de respaldo para acceder a su cuenta si tiene problemas durante la verificación de 2 pasos de otras maneras. Cada código solo se puede usar una vez.',
   backup_code_hint: 'Asegúrese de copiarlos y guardarlos en un lugar seguro.',
+  new_backup_codes_generated:
+    'Los nuevos códigos de respaldo han reemplazado sus códigos anteriores. Guárdelos en un lugar seguro lo antes posible.',
   enter_a_backup_code: 'Ingrese un código de respaldo',
   enter_backup_code_description:
     'Ingrese el código de respaldo que guardó cuando se habilitó la verificación de 2 pasos inicialmente.',
@@ -63,6 +70,14 @@ const mfa = {
   verify_via_passkey: 'Verificar mediante contraseña',
   verify_via_passkey_description:
     'Use la contraseña para verificar mediante la contraseña de su dispositivo o biometría, escanee el código QR o use una clave de seguridad USB como YubiKey.',
+  trust_this_device_title: 'Confiar en este dispositivo',
+  trust_this_device_description:
+    'Puedes omitir la verificación MFA en este dispositivo cuando vuelvas a iniciar sesión.',
+  trust_this_device_one: 'Confiar en este dispositivo durante {{count}} día',
+  trust_this_device_two: 'Confiar en este dispositivo durante {{count}} días',
+  trust_this_device_few: 'Confiar en este dispositivo durante {{count}} días',
+  trust_this_device_many: 'Confiar en este dispositivo durante {{count}} días',
+  trust_this_device_other: 'Confiar en este dispositivo durante {{count}} días',
   secret_key_copied: 'Clave secreta copiada.',
   backup_code_copied: 'Código de respaldo copiado.',
   webauthn_not_ready: 'WebAuthn aún no está listo. Por favor, inténtelo de nuevo más tarde.',

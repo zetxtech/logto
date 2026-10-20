@@ -5,10 +5,10 @@ import type { FC, ReactNode } from 'react';
 import BarGraph from '@/assets/icons/bar-graph.svg?react';
 import Bolt from '@/assets/icons/bolt.svg?react';
 import Box from '@/assets/icons/box.svg?react';
+import Code from '@/assets/icons/code.svg?react';
 import Connection from '@/assets/icons/connection.svg?react';
 import Hook from '@/assets/icons/hook.svg?react';
 import JwtClaims from '@/assets/icons/jwt-claims.svg?react';
-import Key from '@/assets/icons/key.svg?react';
 import List from '@/assets/icons/list.svg?react';
 import OrganizationTemplate from '@/assets/icons/organization-template-feature.svg?react';
 import Organization from '@/assets/icons/organization.svg?react';
@@ -21,6 +21,7 @@ import EnterpriseSso from '@/assets/icons/single-sign-on.svg?react';
 import Storage from '@/assets/icons/storage.svg?react';
 import Web from '@/assets/icons/web.svg?react';
 import { isCloud } from '@/consts/env';
+import useIsActionsEnabled from '@/hooks/use-is-actions-enabled';
 
 type SidebarItem = {
   Icon: FC;
@@ -51,6 +52,7 @@ export const useSidebarMenuItems = (): {
   sections: SidebarSection[];
   firstItem: Optional<SidebarItem>;
 } => {
+  const isActionsEnabled = useIsActionsEnabled();
   const allSections: SidebarSection[] = [
     {
       title: 'overview',
@@ -130,8 +132,11 @@ export const useSidebarMenuItems = (): {
       title: 'developer',
       items: [
         {
-          Icon: Key,
-          title: 'signing_keys',
+          Icon: Code,
+          title: 'actions',
+          path: 'actions',
+          // Actions are still under development and should be released as one feature.
+          isHidden: !isActionsEnabled,
         },
         {
           Icon: JwtClaims,
@@ -145,6 +150,11 @@ export const useSidebarMenuItems = (): {
           Icon: List,
           title: 'audit_logs',
         },
+      ],
+    },
+    {
+      title: 'tenant',
+      items: [
         {
           Icon: Storage,
           title: 'storage_settings',

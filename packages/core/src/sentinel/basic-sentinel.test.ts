@@ -135,9 +135,81 @@ describe('BasicSentinel -> decide()', () => {
     const decision = await sentinel.decide(activity);
     expect(decision).toEqual([SentinelDecision.Blocked, mockedDefaultBlockedTime]);
   });
+
+  it('coerces the bigint count(*) string to a number instead of concatenating', async () => {
+    methods.maybeOne.mockResolvedValueOnce(null);
+    // Slonik surfaces count(*) (a bigint) as a string in production; the decision must coerce it.
+    methods.oneFirst.mockResolvedValueOnce('10');
+
+    const decision = await sentinel.decide(createMockActivityReport());
+
+    // 10 is well below the default max of 100, so it must be allowed. The pre-fix code computed
+    // '10' + 0 = '100' >= 100 and wrongly blocked.
+    expect(decision).toEqual([SentinelDecision.Allowed, mockedTime]);
+  });
 });
 
-describe('BasicSentinel  with custom policy', () => {
+describe('BasicSentinel -> action pools', () => {
+  beforeEach(() => {
+    findDefaultSignInExperienceMock.mockResolvedValue(mockSignInExperience);
+  });
+
+  const isolatedMfaActions = [
+    SentinelActivityAction.MfaTotp,
+    SentinelActivityAction.WebAuthn,
+    SentinelActivityAction.MfaBackupCode,
+  ];
+
+  it('should use the pooled actions for password decisions', async () => {
+    methods.maybeOne.mockResolvedValueOnce(null);
+    methods.oneFirst.mockResolvedValueOnce(0);
+
+    const activity = createMockActivityReport();
+
+    await sentinel.decide(activity);
+
+    const blockedQuery: unknown = methods.maybeOne.mock.calls[0]?.[0];
+    const failedAttemptsQuery: unknown = methods.oneFirst.mock.calls[0]?.[0];
+
+    expect(blockedQuery).toHaveProperty(
+      'values',
+      expect.arrayContaining([expect.arrayContaining([...BasicSentinel.pooledActions])])
+    );
+    expect(failedAttemptsQuery).toHaveProperty(
+      'values',
+      expect.arrayContaining([expect.arrayContaining([...BasicSentinel.pooledActions])])
+    );
+  });
+
+  it.each(isolatedMfaActions)(
+    'should use a dedicated pool for MFA action %s decisions',
+    async (action) => {
+      methods.maybeOne.mockResolvedValueOnce(null);
+      methods.oneFirst.mockResolvedValueOnce(0);
+
+      const activity = {
+        ...createMockActivityReport(),
+        action,
+      };
+
+      await sentinel.decide(activity);
+
+      const blockedQuery: unknown = methods.maybeOne.mock.calls[0]?.[0];
+      const failedAttemptsQuery: unknown = methods.oneFirst.mock.calls[0]?.[0];
+
+      expect(blockedQuery).toHaveProperty(
+        'values',
+        expect.arrayContaining([expect.arrayContaining([action])])
+      );
+      expect(failedAttemptsQuery).toHaveProperty(
+        'values',
+        expect.arrayContaining([expect.arrayContaining([action])])
+      );
+    }
+  );
+});
+
+describe('BasicSentinel with custom policy', () => {
   beforeEach(() => {
     findDefaultSignInExperienceMock.mockResolvedValue({
       ...mockSignInExperience,

@@ -1,3 +1,5 @@
+import concurrent_device_limit from './concurrent-device-limit.js';
+
 const application_details = {
   page_title: 'تفاصيل التطبيق',
   back_to_applications: 'العودة إلى التطبيقات',
@@ -43,6 +45,8 @@ const application_details = {
     'عنوان URI الذي يتم إعادة التوجيه إليه بعد تسجيل المستخدم (سواء نجح أم فشل). انظر OpenID Connect <a>AuthRequest</a> لمزيد من المعلومات.',
   mixed_redirect_uri_warning:
     'نوع التطبيق الخاص بك غير متوافق مع واحد على الأقل من عناوين URI لإعادة التوجيه. لا يتبع أفضل الممارسات ونوصي بشدة بالحفاظ على الاتساق في عناوين URI لإعادة التوجيه.',
+  wildcard_redirect_uri_warning:
+    'عناوين URI لإعادة التوجيه التي تحتوي على أحرف البدل ليست معيار OIDC وقد تزيد من سطح الهجوم. استخدمها بحذر وفضّل عناوين URI الدقيقة لإعادة التوجيه كلما أمكن ذلك.',
   post_sign_out_redirect_uri: 'عنوان URI لإعادة التوجيه بعد تسجيل الخروج',
   post_sign_out_redirect_uris: 'عناوين URI لإعادة التوجيه بعد تسجيل الخروج',
   post_sign_out_redirect_uri_placeholder: 'https://your.website.com/home',
@@ -75,6 +79,17 @@ const application_details = {
   backchannel_logout_uri_session_required: 'هل الجلسة مطلوبة؟',
   backchannel_logout_uri_session_required_description:
     'عند التمكين ، يتطلب RP تضمين مطالبة "sid" (معرف الجلسة) في رمز التسجيل الخروج لتحديد جلسة RP مع OP عند استخدام "backchannel_logout_uri".',
+  token_exchange: 'تبادل الرموز المميّزة',
+  token_exchange_description: 'إدارة إعدادات تبادل الرموز المميّزة لهذا التطبيق.',
+  allow_token_exchange: 'السماح بتبادل الرموز المميّزة',
+  allow_token_exchange_description:
+    'اسمح لهذا التطبيق ببدء طلبات تبادل الرموز المميّزة. هذا مطلوب لـ <impersonationLink>انتحال هوية المستخدم</impersonationLink> و <patLink>رموز الوصول الشخصية</patLink>.',
+  allow_token_exchange_public_client_warning:
+    'لا يُنصح بتمكين تبادل الرموز المميّزة للعملاء العموميين (تطبيق صفحة واحدة / تطبيق أصلي). لا يمكن للعملاء العموميين تخزين بيانات الاعتماد بشكل آمن، مما قد يعرّض تطبيقك لمخاطر انتحال الرموز المميّزة.',
+  device_flow_tag: 'تدفق الجهاز',
+  device_flow_notification:
+    'يُفعّل هذا التطبيق تدفق تفويض الجهاز OAuth 2.0 (Device Authorization Flow) للأجهزة ذات الإدخال المحدود أو التطبيقات بدون واجهة (مثل أجهزة التلفزيون، CLI). يُكمل المستخدمون تسجيل الدخول على جهاز منفصل عن طريق إدخال رمز الجهاز أو مسح رمز QR. <a>معرفة المزيد</a>',
+  device_flow_try_demo: 'تجربة العرض التوضيحي',
   delete_description:
     'لا يمكن التراجع عن هذا الإجراء. سيتم حذف التطبيق بشكل دائم. يرجى إدخال اسم التطبيق <span>{{name}}</span> للتأكيد.',
   enter_your_application_name: 'أدخل اسم التطبيق الخاص بك',
@@ -105,6 +120,43 @@ const application_details = {
   field_custom_data_tip:
     'معلومات تطبيق مخصصة إضافية غير مدرجة في خصائص التطبيق المحددة مسبقًا ، مثل الإعدادات والتكوينات الخاصة بالأعمال.',
   custom_data_invalid: 'يجب أن تكون البيانات المخصصة كائن JSON صالح',
+  access_control: {
+    name: 'القواعد',
+    title: 'التحكم في الوصول',
+    description: 'خصص قواعد التحكم في الوصول على مستوى التطبيق.',
+    enable: 'تمكين التحكم في الوصول على مستوى التطبيق',
+    enable_description:
+      'مكّن التحكم الدقيق في الوصول لتقييد المستخدمين الذين يمكنهم الوصول إلى هذا التطبيق. إذا كان معطلاً، يمكن لجميع المستخدمين المسجلين في النظام الوصول إليه.',
+    enable_without_rules_notice: 'أضف قاعدة وصول واحدة على الأقل قبل تمكين التحكم في الوصول.',
+    load_error: 'فشل تحميل قواعد التحكم في الوصول.',
+    custom_allow_rules: 'قواعد السماح المخصصة',
+    custom_allow_rules_description:
+      'أنشئ قواعد ليتمكن المستخدمون ذوو سمات معينة من الوصول تلقائيًا. يلزم وجود قاعدة واحدة على الأقل عند التمكين.',
+    rules: 'قواعد الوصول',
+    add_rules: 'إضافة قواعد',
+    rules_description: 'يمكن للمستخدمين الوصول إلى هذا التطبيق عند مطابقة أي قاعدة مكونة.',
+    empty_rules_description: 'لم يتم تكوين أي قواعد بعد.',
+    delete_rule_confirmation: 'هل أنت متأكد من أنك تريد إزالة هذه القاعدة؟',
+    rule_table_rules: 'القواعد',
+    rule_table_description: 'الوصف',
+    rule_table_users: 'المستخدمون',
+    rule_table_members: 'الأعضاء',
+    rule_table_user_id: 'معرّف المستخدم',
+    rule_count: '{{count}} قاعدة',
+    rule_count_other: '{{count}} قواعد',
+    rule_users: 'المستخدمون',
+    rule_users_description: 'يمكن لمستخدمين محددين الوصول إلى هذا التطبيق.',
+    rule_roles: 'الأدوار',
+    rule_user_roles: 'أدوار المستخدمين',
+    rule_user_roles_description:
+      'يمكن للمستخدمين المعينين لأدوار المستخدم المحددة الوصول إلى هذا التطبيق.',
+    rule_organizations: 'المؤسسات',
+    rule_organizations_description:
+      'يمكن لجميع الأعضاء الحاليين والمستقبليين في المؤسسات المحددة الوصول إلى هذا التطبيق.',
+    rule_organization_roles: 'أدوار المؤسسة',
+    rule_organization_roles_description:
+      'يمكن للأعضاء الذين لديهم أدوار المؤسسة المحددة في المؤسسات المحددة الوصول إلى هذا التطبيق.',
+  },
   branding: {
     name: 'العلامة التجارية',
     description: 'قم بتخصيص شعار التطبيق ولون العلامة التجارية لتجربة المستوى التطبيق.',
@@ -244,6 +296,13 @@ const application_details = {
     email_address: 'البريد الإلكتروني',
     email_address_description: 'استخدام البريد الإلكتروني كاسم المعرف',
   },
+  saml_idp_authentication: {
+    always_force_authn: 'تفعيل المصادقة دائمًا',
+    always_force_authn_description:
+      'تطلب من المستخدمين تسجيل الدخول مرة أخرى في كل مرة يصلون فيها إلى هذا التطبيق، حتى لو كان لديهم جلسة Logto.',
+    always_force_authn_tip:
+      'عند التمكين، يطلب Logto من المستخدمين تسجيل الدخول مجددًا لهذا التطبيق. عند التعطيل، يتم إعادة استخدام جلسة Logto الحالية ما لم يطلب مزود الخدمة مصادقة جديدة باستخدام ForceAuthn.',
+  },
   saml_encryption_config: {
     encrypt_assertion: 'تشفير تأكيد SAML',
     encrypt_assertion_description: 'بتفعيل هذا الخيار، سيتم تشفير تأكيد SAML.',
@@ -266,6 +325,7 @@ const application_details = {
     col_sp_claims: 'اسم القيمة في تطبيقك',
     add_button: 'أضف آخر.',
   },
+  concurrent_device_limit,
 };
 
 export default Object.freeze(application_details);

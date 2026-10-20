@@ -2,6 +2,8 @@ import { jsonGuard, jsonObjectGuard, socialUserInfoGuard } from '@logto/connecto
 import { type ZodType, z } from 'zod';
 
 import {
+  Applications,
+  type Application,
   Organizations,
   type Organization,
   type Role,
@@ -17,6 +19,8 @@ import { userInfoGuard, type UserInfo } from '../user.js';
 import { backupCodeVerificationRecordDataGuard } from '../verification-records/backup-code-verification.js';
 import {
   emailCodeVerificationRecordDataGuard,
+  mfaEmailCodeVerificationRecordDataGuard,
+  mfaPhoneCodeVerificationRecordDataGuard,
   phoneCodeVerificationRecordDataGuard,
 } from '../verification-records/code-verification.js';
 import { enterpriseSsoVerificationRecordDataGuard } from '../verification-records/enterprise-sso-verification.js';
@@ -25,7 +29,11 @@ import { oneTimeTokenVerificationRecordDataGuard } from '../verification-records
 import { passwordVerificationRecordDataGuard } from '../verification-records/password-verification.js';
 import { socialVerificationRecordDataGuard } from '../verification-records/social-verification.js';
 import { totpVerificationRecordDataGuard } from '../verification-records/totp-verification.js';
-import { webAuthnVerificationRecordDataGuard } from '../verification-records/web-authn-verification.js';
+import type { VerificationType } from '../verification-records/verification-type.js';
+import {
+  webAuthnVerificationRecordDataGuard,
+  signInPasskeyVerificationRecordDataGuard,
+} from '../verification-records/web-authn-verification.js';
 
 import { accessTokenPayloadGuard, clientCredentialsPayloadGuard } from './oidc-provider.js';
 
@@ -33,6 +41,7 @@ export const jwtCustomizerGuard = z.object({
   script: z.string(),
   environmentVariables: z.record(z.string()).optional(),
   contextSample: jsonObjectGuard.optional(),
+  blockIssuanceOnError: z.boolean().optional(),
 });
 
 export enum LogtoJwtTokenKeyType {
@@ -56,16 +65,6 @@ export type JwtCustomizerUserContext = UserInfo & {
     roleName: string;
   }>;
 };
-
-export type JwtCustomizerApplicationContext = {
-  id: string;
-  customData?: Record<string, unknown>;
-};
-
-export const jwtCustomizerApplicationContextGuard = z.object({
-  id: z.string(),
-  customData: jsonObjectGuard.optional(),
-}) satisfies ZodType<JwtCustomizerApplicationContext>;
 
 export const jwtCustomizerUserContextGuard = userInfoGuard.extend({
   hasPassword: z.boolean(),
@@ -104,6 +103,8 @@ const jwtCustomizerUserInteractionVerificationRecordGuard = z.discriminatedUnion
   passwordVerificationRecordDataGuard,
   emailCodeVerificationRecordDataGuard,
   phoneCodeVerificationRecordDataGuard,
+  mfaEmailCodeVerificationRecordDataGuard,
+  mfaPhoneCodeVerificationRecordDataGuard,
   socialVerificationRecordDataGuard.omit({
     connectorSession: true,
     encryptedTokenSet: true,
@@ -130,6 +131,12 @@ const jwtCustomizerUserInteractionVerificationRecordGuard = z.discriminatedUnion
     authenticationChallenge: true,
     registrationInfo: true,
   }),
+  signInPasskeyVerificationRecordDataGuard.omit({
+    registrationChallenge: true,
+    authenticationChallenge: true,
+    registrationInfo: true,
+    authenticationRpId: true,
+  }),
   oneTimeTokenVerificationRecordDataGuard,
   newPasswordIdentityVerificationRecordDataGuard.omit({
     passwordEncrypted: true,
@@ -137,14 +144,51 @@ const jwtCustomizerUserInteractionVerificationRecordGuard = z.discriminatedUnion
   }),
 ]);
 
+type JwtCustomizerUserInteractionVerificationRecordType = z.infer<
+  typeof jwtCustomizerUserInteractionVerificationRecordGuard
+>['type'];
+
+// This is to ensure that all the verification types are covered in the `jwtCustomizerUserInteractionVerificationRecordGuard`.
+const _jwtCustomizerUserInteractionVerificationRecordTypeCoverage = true satisfies Exclude<
+  VerificationType,
+  JwtCustomizerUserInteractionVerificationRecordType
+> extends never
+  ? true
+  : false;
+
 export const jwtCustomizerUserInteractionContextGuard = z.object({
   interactionEvent: z.nativeEnum(InteractionEvent),
   userId: z.string(),
   verificationRecords: jwtCustomizerUserInteractionVerificationRecordGuard.array(),
+  signInContext: z.record(z.string(), z.string()).optional(),
 });
 
 export type JwtCustomizerUserInteractionContext = z.infer<
   typeof jwtCustomizerUserInteractionContextGuard
+>;
+
+export type JwtCustomizerApplicationContext = Omit<Application, 'secret'>;
+
+export const jwtCustomizerApplicationContextGuard = Applications.guard.omit({
+  secret: true,
+});
+
+/**
+ * The target organization context for organization (API resource) access tokens.
+ *
+ * Only populated when the token is being issued for a specific organization (i.e. the
+ * `organization_id` request parameter is present), letting the customizer attach per-org
+ * claims without embedding every organization the user belongs to.
+ */
+export const jwtCustomizerOrganizationContextGuard = Organizations.guard.pick({
+  id: true,
+  name: true,
+  description: true,
+  customData: true,
+});
+
+export type JwtCustomizerOrganizationContext = z.infer<
+  typeof jwtCustomizerOrganizationContextGuard
 >;
 
 export const accessTokenJwtCustomizerGuard = jwtCustomizerGuard
@@ -154,9 +198,10 @@ export const accessTokenJwtCustomizerGuard = jwtCustomizerGuard
     contextSample: z
       .object({
         user: jwtCustomizerUserContextGuard.partial(),
-        application: jwtCustomizerApplicationContextGuard.partial().optional(),
         grant: jwtCustomizerGrantContextGuard.partial().optional(),
         interaction: jwtCustomizerUserInteractionContextGuard.partial().optional(),
+        application: jwtCustomizerApplicationContextGuard.partial().optional(),
+        organization: jwtCustomizerOrganizationContextGuard.partial().optional(),
       })
       .optional(),
   })
@@ -168,6 +213,11 @@ export const clientCredentialsJwtCustomizerGuard = jwtCustomizerGuard
   .extend({
     // Use partial token guard since users customization may not rely on all fields.
     tokenSample: clientCredentialsPayloadGuard.partial().optional(),
+    contextSample: z
+      .object({
+        application: jwtCustomizerApplicationContextGuard.partial().optional(),
+      })
+      .optional(),
   })
   .strict();
 
@@ -191,6 +241,7 @@ export const jwtCustomizerTestRequestBodyGuard = z.discriminatedUnion('tokenType
     tokenType: z.literal(LogtoJwtTokenKeyType.ClientCredentials),
     ...clientCredentialsJwtCustomizerGuard.pick({ environmentVariables: true, script: true }).shape,
     token: clientCredentialsJwtCustomizerGuard.required().shape.tokenSample,
+    context: clientCredentialsJwtCustomizerGuard.required().shape.contextSample,
   }),
 ]);
 
@@ -215,6 +266,9 @@ export const customJwtFetcherGuard = z.discriminatedUnion('tokenType', [
   }),
   commonJwtCustomizerGuard.extend({
     tokenType: z.literal(LogtoJwtTokenKeyType.ClientCredentials),
+    // TODO: @xiaoyijun Make `context` required once the application context feature is fully launched
+    // and all core instances are sending `context` for client credentials requests.
+    context: jsonObjectGuard.optional(),
   }),
 ]);
 
@@ -228,7 +282,7 @@ export enum CustomJwtErrorCode {
   AccessDenied = 'AccessDenied',
   /** General JWT customizer error,
    * this is the fallback custom jwt error code
-   * for any internal error thrown by the JWT customizer (localVM, azure function, or CF worker).
+   * for any internal error thrown by the JWT customizer on any runtime.
    */
   General = 'General',
 }
@@ -242,7 +296,7 @@ export type CustomJwtErrorBody = z.infer<typeof customJwtErrorBodyGuard>;
 
 export type CustomJwtApiContext = {
   /**
-   * Reject the the current token request.
+   * Reject the current token request.
    *
    * @remarks
    * By calling this function, the current token request will be rejected,

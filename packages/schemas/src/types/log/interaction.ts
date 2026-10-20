@@ -12,9 +12,16 @@ export enum Field {
   Identifier = 'Identifier',
   Profile = 'Profile',
   BindMfa = 'BindMfa',
+  /** @deprecated */
   Mfa = 'Mfa',
   Verification = 'Verification',
   Captcha = 'Captcha',
+  SignInPasskey = 'SignInPasskey',
+  /**
+   * A pure step-up submission: an authenticated session re-proved its subject to reach a requested
+   * authentication context class. Not a sign-in, so it never shares `SignIn.Submit`.
+   */
+  StepUp = 'StepUp',
 }
 
 /** Method to verify the identifier */
@@ -37,6 +44,33 @@ export enum Action {
   /** Change an entity to the end state. (E.g. end an interaction) */
   End = 'End',
 }
+
+/**
+ * @deprecated Deprecated interaction log keys used in legacy interaction endpoints.
+ */
+export type DeprecatedInteractionLogKey =
+  // Profile update log keys used in legacy interaction endpoints
+  | `${Prefix}.${InteractionEvent}.${Field.Profile}.${Action.Create | Action.Delete}`
+  // Identifier verification log keys used in legacy interaction endpoints
+  | `${Prefix}.${Exclude<
+      InteractionEvent,
+      InteractionEvent.ForgotPassword
+    >}.${Field.Identifier}.${Exclude<Method, Method.Password>}.${Action.Create | Action.Submit}`
+  // Identifier password verification log keys used in legacy interaction endpoints
+  | `${Prefix}.${Exclude<
+      InteractionEvent,
+      InteractionEvent.ForgotPassword
+    >}.${Field.Identifier}.${Method.Password}.${Action.Submit}`
+  // Forgot password identifier verification log keys used in legacy interaction endpoints
+  | `${Prefix}.${InteractionEvent.ForgotPassword}.${Field.Identifier}.${Method.VerificationCode}.${
+      | Action.Create
+      | Action.Submit}`
+  // Create Bind MFA verification log keys used in legacy interaction endpoints
+  | `${Prefix}.${InteractionEvent}.${Field.BindMfa}.${MfaFactor}.${Action.Create}`
+  // Legacy SignIn MFA verification log keys used in legacy interaction endpoints
+  | `${Prefix}.${InteractionEvent.SignIn}.${Field.Mfa}.${MfaFactor}.${
+      | Action.Submit
+      | Action.Create}`;
 
 /**
  * The union type of all available log keys for interaction.
@@ -74,31 +108,25 @@ export enum Action {
  * - Indicates an identifier method is being created or submitted to an interaction.
  *   - When {@link Method} is `VerificationCode`, {@link Action} can be `Create` (generate and send a code) or `Submit` (verify and submit to the identifiers);
  *   - Otherwise, {@link Action} is fixed to `Submit` (other methods can be verified on submitting).
+ *
+ * ```ts
+ * `Interaction.${InteractionEvent}.${Field.StepUp}.${Action.Submit}`
+ * ```
+ *
+ * - Indicates a pure step-up interaction is submitted: an authenticated session re-proved its
+ *   subject to reach the requested authentication context class. Its payload records the requested
+ *   and achieved classes and the factor families that were proved, never a credential.
  */
 export type LogKey =
   | `${Prefix}.${Action.Create | Action.End}`
   | `${Prefix}.${Action.Create}.${Field.Captcha}`
   | `${Prefix}.${InteractionEvent}.${Action.Create | Action.Update | Action.Submit}`
-  | `${Prefix}.${InteractionEvent}.${Field.Profile}.${
-      | Action.Update // PATCH profile
-      | Action.Create // PUT profile
-      | Action.Delete}`
-  | `${Prefix}.${Exclude<
-      InteractionEvent,
-      InteractionEvent.ForgotPassword
-    >}.${Field.Identifier}.${Exclude<Method, Method.Password>}.${Action.Create | Action.Submit}`
-  | `${Prefix}.${Exclude<
-      InteractionEvent,
-      InteractionEvent.ForgotPassword
-    >}.${Field.Identifier}.${Method.Password}.${Action.Submit}`
-  | `${Prefix}.${InteractionEvent.ForgotPassword}.${Field.Identifier}.${Method.VerificationCode}.${
-      | Action.Create
-      | Action.Submit}`
-  | `${Prefix}.${InteractionEvent}.${Field.BindMfa}.${MfaFactor}.${Action.Submit | Action.Create}`
-  | `${Prefix}.${InteractionEvent.SignIn}.${Field.Mfa}.${MfaFactor}.${
-      | Action.Submit
-      | Action.Create}`
+  | `${Prefix}.${InteractionEvent}.${Field.Profile}.${Action.Update}`
+  | `${Prefix}.${InteractionEvent}.${Field.BindMfa}.${MfaFactor}.${Action.Submit}`
+  | `${Prefix}.${InteractionEvent}.${Field.SignInPasskey}.${Action.Submit}`
   | `${Prefix}.${InteractionEvent}.${Field.Verification}.${VerificationType}.${Action}`
   | `${Prefix}.${InteractionEvent}.${Field.Identifier}.${Action.Submit}`
+  | `${Prefix}.${InteractionEvent}.${Field.StepUp}.${Action.Submit}`
   // IdpInitiatedSingleSignOn log, used upon receiving a SAML request from the IdP
-  | `${Prefix}.${InteractionEvent.SignIn}.${Field.Verification}.IdpInitiatedSso.${Action.Create}`;
+  | `${Prefix}.${InteractionEvent.SignIn}.${Field.Verification}.IdpInitiatedSso.${Action.Create}`
+  | DeprecatedInteractionLogKey;

@@ -1,4 +1,9 @@
-import { VerificationType, totpVerificationVerifyPayloadGuard } from '@logto/schemas';
+import {
+  AdditionalIdentifier,
+  SentinelActivityAction,
+  VerificationType,
+  totpVerificationVerifyPayloadGuard,
+} from '@logto/schemas';
 import { Action } from '@logto/schemas/lib/types/log/interaction.js';
 import type Router from 'koa-router';
 import { z } from 'zod';
@@ -8,6 +13,7 @@ import koaGuard from '#src/middleware/koa-guard.js';
 import type TenantContext from '#src/tenants/TenantContext.js';
 import assertThat from '#src/utils/assert-that.js';
 
+import { withSentinel } from '../classes/libraries/sentinel-guard.js';
 import { TotpVerification } from '../classes/verifications/totp-verification.js';
 import { experienceRoutes } from '../const.js';
 import koaExperienceVerificationsAuditLog from '../middleware/koa-experience-verifications-audit-log.js';
@@ -17,7 +23,7 @@ export default function totpVerificationRoutes<T extends ExperienceInteractionRo
   router: Router<unknown, T>,
   tenantContext: TenantContext
 ) {
-  const { libraries, queries } = tenantContext;
+  const { libraries, queries, sentinel } = tenantContext;
 
   router.post(
     `${experienceRoutes.verification}/totp/secret`,
@@ -86,20 +92,24 @@ export default function totpVerificationRoutes<T extends ExperienceInteractionRo
       verificationAuditLog.append({
         payload: {
           verificationId,
-          code,
         },
       });
 
       assertThat(
-        experienceInteraction.identifiedUserId,
+        experienceInteraction.subjectUserId,
         new RequestError({
           code: 'session.identifier_not_found',
           status: 404,
         })
       );
 
-      // Verify new generated secret
+      // Verify new generated secret; enrolling requires a verified identity, not just a subject
       if (verificationId) {
+        assertThat(
+          experienceInteraction.identifiedUserId,
+          new RequestError({ code: 'session.identifier_not_found', status: 404 })
+        );
+
         const totpVerificationRecord = experienceInteraction.getVerificationRecordByTypeAndId(
           VerificationType.TOTP,
           verificationId
@@ -128,12 +138,28 @@ export default function totpVerificationRoutes<T extends ExperienceInteractionRo
       const totpVerificationRecord = TotpVerification.create(
         libraries,
         queries,
-        experienceInteraction.identifiedUserId
+        experienceInteraction.subjectUserId
       );
 
-      await totpVerificationRecord.verifyUserExistingTotp(code);
+      await withSentinel(
+        {
+          ctx,
+          sentinel,
+          queries,
+          action: SentinelActivityAction.MfaTotp,
+          identifier: {
+            type: AdditionalIdentifier.UserId,
+            value: experienceInteraction.subjectUserId,
+          },
+          payload: {
+            verificationId: totpVerificationRecord.id,
+          },
+        },
+        totpVerificationRecord.verifyUserExistingTotp(code)
+      );
 
       ctx.experienceInteraction.setVerificationRecord(totpVerificationRecord);
+      ctx.experienceInteraction.consumeForMfa(VerificationType.TOTP, totpVerificationRecord.id);
 
       await ctx.experienceInteraction.save();
 

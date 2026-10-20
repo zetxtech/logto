@@ -1,5 +1,15 @@
 const user = {
+  id_already_in_use: 'To ID użytkownika jest już zajęte.',
   username_already_in_use: 'Nazwa użytkownika jest już zajęta.',
+  username_starts_with_number: 'Nazwa użytkownika nie może zaczynać się od cyfry.',
+  username_invalid_charset_hard:
+    'Nazwa użytkownika może zawierać tylko litery, cyfry i podkreślenia.',
+  username_too_short: 'Nazwa użytkownika jest zbyt krótka.',
+  username_too_long: 'Nazwa użytkownika jest zbyt długa.',
+  username_uppercase_not_allowed: 'Nazwa użytkownika nie może zawierać wielkich liter.',
+  username_lowercase_not_allowed: 'Nazwa użytkownika nie może zawierać małych liter.',
+  username_numbers_not_allowed: 'Nazwa użytkownika nie może zawierać cyfr.',
+  username_underscore_not_allowed: 'Nazwa użytkownika nie może zawierać podkreśleń.',
   email_already_in_use: 'Ten email jest już powiązany z istniejącym kontem.',
   phone_already_in_use: 'Ten numer telefonu jest już powiązany z istniejącym kontem.',
   invalid_email: 'Nieprawidłowy adres email.',
@@ -7,6 +17,7 @@ const user = {
   email_not_exist: 'Podany adres email nie został jeszcze zarejestrowany.',
   phone_not_exist: 'Podany numer telefonu nie został jeszcze zarejestrowany.',
   identity_not_exist: 'Konto społecznościowe nie zostało jeszcze zarejestrowane.',
+  sso_identity_not_exist: 'Konto przedsiębiorstwa SSO nie zostało jeszcze zarejestrowane.',
   identity_already_in_use: 'Konto społecznościowe zostało już powiązane z istniejącym kontem.',
   social_account_exists_in_profile:
     'To konto społecznościowe zostało już powiązane z Twoim profilem.',
@@ -30,6 +41,7 @@ const user = {
   missing_profile: 'Musisz podać dodatkowe informacje przed zalogowaniem.',
   role_exists: 'Identyfikator roli {{roleId}} jest już dodany do tego użytkownika',
   invalid_role_type: 'Nieprawidłowy typ roli, nie można przypisać roli maszynowej do użytkownika.',
+  suggest_mfa: 'Dla lepszego bezpieczeństwa konta zalecamy podłączenie MFA do Twojego konta.',
   missing_mfa: 'Musisz podłączyć dodatkowe MFA przed zalogowaniem.',
   totp_already_in_use: 'TOTP jest już w użyciu.',
   backup_code_already_in_use: 'Kod zapasowy jest już w użyciu.',
@@ -43,12 +55,15 @@ const user = {
     'Nazwa użytkownika jest wymagana jako identyfikator, nie możesz ustawić jej jako null.',
   email_or_phone_required:
     'Adres email lub numer telefonu jest wymaganym identyfikatorem, co najmniej jeden z nich jest wymagany.',
+  last_sign_in_method_required:
+    'Musisz zachować na swoim koncie co najmniej jedną dostępną metodę logowania.',
   email_required: 'Adres email jest wymaganym identyfikatorem, nie możesz ustawić go jako null.',
   phone_required: 'Numer telefonu jest wymaganym identyfikatorem, nie możesz ustawić go jako null.',
   enterprise_sso_identity_not_exists:
     'Użytkownik nie ma tożsamości przedsiębiorstwa powiązanej ze wskazanym identyfikatorem połączenia SSO: {{ ssoConnectorId }}.',
   identity_not_exists_in_current_user:
     'Określona tożsamość nie istnieje w bieżącym koncie użytkownika. Proszę połączyć tożsamość przed kontynuowaniem.',
+  passkey_preferred: 'Utwórz klucz dostępu, aby uprościć proces logowania.',
 };
 
 export default Object.freeze(user);
