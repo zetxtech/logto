@@ -93,6 +93,18 @@ describe('koaSecurityHeaders() middleware — experience CSP', () => {
     expect(connectSource).not.toContain(customScriptSource);
   });
 
+  it('handles Custom UI assets without custom connect-src sources', async () => {
+    const run = koaExperienceSecurityHeaders(
+      'default',
+      createQueries({ customUiAssets, customUiCsp: {} })
+    );
+    const ctx = createMockContext({ method: 'GET', url: '/sign-in' });
+
+    await run(ctx, koaNoop);
+
+    expect(getCspDirective(ctx, 'connect-src')).toContain('https://tenant.example.com');
+  });
+
   it('allows local MinIO HTTP origins in experience img-src during development', async () => {
     const run = koaExperienceSecurityHeaders('default', createQueries());
     const ctx = createMockContext({ method: 'GET', url: '/sign-in' });

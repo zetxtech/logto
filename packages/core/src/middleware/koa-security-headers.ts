@@ -212,7 +212,7 @@ const createSecurityHeaderSettings = (tenantId: string): SecurityHeaderSettings 
           scriptSrcAttr: ["'unsafe-inline'"],
           connectSrc: appendCustomSources(
             [...experienceConnectSource, ...conditionalArray(capOrigin)],
-            [...customUiCsp.connectSrc, ...parseConnectSourceOrigins(process.env.CONNECT_SRC)]
+            [...(customUiCsp.connectSrc ?? []), ...parseConnectSourceOrigins(process.env.CONNECT_SRC)]
           ),
           ...(capOrigin && { workerSrc: ["'self'", 'blob:'] }),
           // WARNING (high risk): Need to allow self-hosted terms of use page loaded in an iframe
