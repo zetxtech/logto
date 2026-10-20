@@ -52,6 +52,19 @@ const appendCustomSources = (sources: string[], customSources: string[] = []) =>
   ...new Set([...sources, ...customSources]),
 ];
 
+/**
+ * Extra `connect-src` origins for the experience UI, for services that are not in
+ * the built-in allowlist (external access-check API, captcha providers, ...).
+ * Whitespace or comma separated, e.g. `CONNECT_SRC=https://api.example.com`.
+ */
+const parseConnectSourceOrigins = (value: string | undefined): string[] =>
+  value
+    ? value
+        .split(/[\s,]+/)
+        .map((item) => item.trim())
+        .filter(Boolean)
+    : [];
+
 const createSecurityHeaderSettings = (tenantId: string): SecurityHeaderSettings => {
   const { isProduction, isCloud, urlSet, adminUrlSet, cloudUrlSet } = EnvSet.values;
 
@@ -199,7 +212,7 @@ const createSecurityHeaderSettings = (tenantId: string): SecurityHeaderSettings 
           scriptSrcAttr: ["'unsafe-inline'"],
           connectSrc: appendCustomSources(
             [...experienceConnectSource, ...conditionalArray(capOrigin)],
-            customUiCsp.connectSrc
+            [...customUiCsp.connectSrc, ...parseConnectSourceOrigins(process.env.CONNECT_SRC)]
           ),
           ...(capOrigin && { workerSrc: ["'self'", 'blob:'] }),
           // WARNING (high risk): Need to allow self-hosted terms of use page loaded in an iframe
