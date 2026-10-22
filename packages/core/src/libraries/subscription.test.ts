@@ -1,4 +1,4 @@
-import { ReservedPlanId, ossDefaultQuota, resolveLicenseQuota } from '@logto/schemas';
+import { ReservedPlanId, forkSelfHostedQuota, ossDefaultQuota, resolveLicenseQuota } from '@logto/schemas';
 import { TtlCache } from '@logto/shared';
 import { createMockUtils, pickDefault } from '@logto/shared/esm';
 
@@ -242,7 +242,7 @@ describe('get self-hosted subscription data', () => {
     expect(isEnterprisePlan).toBe(true);
   });
 
-  it('should fall back to the OSS defaults without a license', async () => {
+  it('should fall back to the fork no-license entitlements without a license', async () => {
     // eslint-disable-next-line unicorn/no-useless-undefined -- `undefined` is the reader's answer for a deployment with no license key installed, not a redundant argument.
     readLicense.mockResolvedValueOnce(undefined);
 
@@ -252,7 +252,7 @@ describe('get self-hosted subscription data', () => {
       planId: ReservedPlanId.Development,
       isEnterprisePlan: false,
       status: 'active',
-      quota: ossDefaultQuota,
+      quota: forkSelfHostedQuota,
       systemLimit: {},
     });
   });
@@ -274,7 +274,7 @@ describe('get self-hosted subscription data', () => {
     });
   });
 
-  it('should fall back to OSS defaults after the refresh grace period', async () => {
+  it('should fall back to the fork no-license entitlements after the refresh grace period', async () => {
     const payload = buildLicensePayload({ quota: { hideLogtoBranding: true } });
     const graceEndsAt = new Date(Date.now() - 1).toISOString();
     readLicense.mockResolvedValueOnce({
@@ -287,7 +287,7 @@ describe('get self-hosted subscription data', () => {
 
     await expect(subscription.getSelfHostedSubscription()).resolves.toMatchObject({
       planId: ReservedPlanId.Development,
-      quota: ossDefaultQuota,
+      quota: forkSelfHostedQuota,
     });
   });
 

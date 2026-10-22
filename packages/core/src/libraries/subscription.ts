@@ -1,4 +1,4 @@
-import { ReservedPlanId, SubscriptionRedisCacheKey, ossDefaultQuota } from '@logto/schemas';
+import { ReservedPlanId, SubscriptionRedisCacheKey, forkSelfHostedQuota } from '@logto/schemas';
 import { TtlCache } from '@logto/shared';
 
 import { TenantSubscriptionCache } from '#src/caches/tenant-subscription.js';
@@ -96,6 +96,9 @@ export class SubscriptionLibrary {
    * in `ossDefaultQuota` under the development plan, which is what every quota guard already assumes
    * outside Cloud, since all of them short-circuit before reading a subscription there.
    *
+   * Fork (zetxtech/logto): the no-license defaults are `forkSelfHostedQuota`, which grants the
+   * features this deployment uses without installing a license key.
+   *
    * The license belongs to the deployment rather than to a tenant, so this never touches the
    * Redis-backed `TenantSubscriptionCache`. `LicenseReader` caches the verified key in memory, and
    * that read is the only work involved.
@@ -117,7 +120,7 @@ export class SubscriptionLibrary {
         currentPeriodEnd: now,
         isEnterprisePlan: false,
         status: 'active',
-        quota: { ...ossDefaultQuota },
+        quota: { ...forkSelfHostedQuota },
         systemLimit: {},
       };
     }

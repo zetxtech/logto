@@ -1073,9 +1073,10 @@ describe('PATCH /sign-in-exp customUiCsp', () => {
     expect(guardTenantUsageByKey).toHaveBeenCalledWith('bringYourUiEnabled');
   });
 
-  it('should reject non-empty Custom UI CSP updates outside Cloud', async () => {
-    const { requester, updateDefaultSignInExperience, guardTenantUsageByKey } =
-      await createCustomUiCspRequester({ isCloud: false });
+  it('should allow non-empty Custom UI CSP updates outside Cloud on this fork', async () => {
+    const { requester, updateDefaultSignInExperience } = await createCustomUiCspRequester({
+      isCloud: false,
+    });
 
     const response = await requester.patch('/sign-in-exp').send({
       customUiCsp: {
@@ -1083,20 +1084,21 @@ describe('PATCH /sign-in-exp customUiCsp', () => {
       },
     });
 
-    expect(response.status).toEqual(400);
-    expect(updateDefaultSignInExperience).not.toHaveBeenCalled();
-    expect(guardTenantUsageByKey).not.toHaveBeenCalled();
+    expect(response.status).toEqual(200);
+    expect(updateDefaultSignInExperience).toHaveBeenCalledWith({
+      customUiCsp: { scriptSrc: ['https://example.com'] },
+    });
   });
 
-  it('should reject hiding the Logto branding outside Cloud without a license', async () => {
+  it('should allow hiding the Logto branding outside Cloud on this fork', async () => {
     const { requester, updateDefaultSignInExperience } = await createCustomUiCspRequester({
       isCloud: false,
     });
 
     const response = await requester.patch('/sign-in-exp').send({ hideLogtoBranding: true });
 
-    expect(response.status).toEqual(400);
-    expect(updateDefaultSignInExperience).not.toHaveBeenCalled();
+    expect(response.status).toEqual(200);
+    expect(updateDefaultSignInExperience).toHaveBeenCalledWith({ hideLogtoBranding: true });
   });
 
   it('should allow hiding the Logto branding outside Cloud with a license that grants it', async () => {

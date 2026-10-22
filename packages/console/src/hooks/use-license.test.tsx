@@ -1,4 +1,4 @@
-import { LicenseEnv, ReservedPlanId, ossDefaultQuota } from '@logto/schemas';
+import { LicenseEnv, ReservedPlanId, forkSelfHostedQuota, ossDefaultQuota } from '@logto/schemas';
 import { type Nullable } from '@silverhand/essentials';
 import { act, renderHook } from '@testing-library/react';
 import useSWR from 'swr';
@@ -51,14 +51,14 @@ describe('useLicense', () => {
       jest.advanceTimersByTime(1000);
     });
 
-    expect(result.current.licenseQuota).toEqual(ossDefaultQuota);
+    expect(result.current.licenseQuota).toEqual(forkSelfHostedQuota);
     expect(result.current.license).toBe(license);
   });
 
   it('restores entitlements when a refreshed license arrives', () => {
     jest.setSystemTime(Date.parse(license.graceEndsAt));
     const { result, rerender } = renderHook(useLicense);
-    expect(result.current.licenseQuota).toEqual(ossDefaultQuota);
+    expect(result.current.licenseQuota).toEqual(forkSelfHostedQuota);
 
     mockLicense({ ...license, graceEndsAt: '2026-03-02T00:00:00.000Z' });
     rerender();
@@ -77,13 +77,13 @@ describe('useLicense', () => {
     act(() => {
       jest.advanceTimersByTime(Date.parse(license.graceEndsAt) - Date.now());
     });
-    expect(result.current.licenseQuota).toEqual(ossDefaultQuota);
+    expect(result.current.licenseQuota).toEqual(forkSelfHostedQuota);
   });
 
-  it('uses OSS defaults without a license', () => {
+  it('uses the fork no-license entitlements without a license', () => {
     mockLicense(null);
     const { result } = renderHook(useLicense);
-    expect(result.current.licenseQuota).toEqual(ossDefaultQuota);
+    expect(result.current.licenseQuota).toEqual(forkSelfHostedQuota);
     expect(result.current.license).toBeUndefined();
   });
 });

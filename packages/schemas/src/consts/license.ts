@@ -133,6 +133,23 @@ export const ossDefaultQuota = Object.freeze({
 } satisfies LicenseQuota);
 
 /**
+ * Fork (zetxtech/logto) entitlements for a self-hosted deployment without a license key.
+ *
+ * This fork runs without a self-hosted license and uses these features in production, so the
+ * no-license path grants them instead of falling back to {@link ossDefaultQuota}. `hostedEmail`
+ * stays locked because it needs Logto's hosted email service rather than an entitlement flag alone.
+ */
+export const forkSelfHostedQuota = Object.freeze({
+  hideLogtoBranding: true,
+  bringYourUi: true,
+  idpInitiatedSso: true,
+  consoleCollaboration: true,
+  mandatoryMfa: true,
+  hostedEmail: false,
+  samlApplicationsLimit: null,
+} satisfies LicenseQuota);
+
+/**
  * Resolve the effective entitlements of a self-hosted instance by applying a license key's
  * overrides on top of {@link ossDefaultQuota}. Without a key, the OSS defaults are the answer.
  *

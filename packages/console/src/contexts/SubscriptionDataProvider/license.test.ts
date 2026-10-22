@@ -1,4 +1,4 @@
-import { LicenseEnv, ReservedPlanId, ossDefaultQuota } from '@logto/schemas';
+import { LicenseEnv, ReservedPlanId, forkSelfHostedQuota, ossDefaultQuota } from '@logto/schemas';
 
 import { defaultSubscriptionQuota, defaultTenantResponse } from '@/consts/tenants';
 import { type License } from '@/types/license';
@@ -45,10 +45,10 @@ describe('buildSelfHostedSubscription', () => {
 });
 
 describe('buildSelfHostedSubscriptionQuota', () => {
-  it('applies the OSS default SAML cap without a license', () => {
+  it('applies the fork no-license entitlements without a license', () => {
     expect(buildSelfHostedSubscriptionQuota(getEffectiveLicenseQuota())).toStrictEqual({
       ...defaultSubscriptionQuota,
-      samlApplicationsLimit: ossDefaultQuota.samlApplicationsLimit,
+      samlApplicationsLimit: forkSelfHostedQuota.samlApplicationsLimit,
     });
   });
 
@@ -61,12 +61,15 @@ describe('buildSelfHostedSubscriptionQuota', () => {
     });
   });
 
-  it('restores the OSS SAML cap at grace expiry, even if the key has not expired', () => {
+  it('restores the fork no-license entitlements at grace expiry, even if the key has not expired', () => {
     expect(
       buildSelfHostedSubscriptionQuota(
         getEffectiveLicenseQuota(license, Date.parse(license.graceEndsAt))
       )
-    ).toStrictEqual({ ...defaultSubscriptionQuota, samlApplicationsLimit: 3 });
+    ).toStrictEqual({
+      ...defaultSubscriptionQuota,
+      samlApplicationsLimit: forkSelfHostedQuota.samlApplicationsLimit,
+    });
   });
 });
 
@@ -89,16 +92,10 @@ describe('getEffectiveLicenseQuota', () => {
     expect(getEffectiveLicenseQuota(fullLicense, graceEndsAt - 1)).toEqual(fullLicense.quota);
   });
 
-  it.each([0, 1])('falls back to OSS defaults %i ms after grace ends', (offset) => {
-    expect(getEffectiveLicenseQuota(fullLicense, graceEndsAt + offset)).toEqual({
-      hideLogtoBranding: false,
-      bringYourUi: false,
-      idpInitiatedSso: false,
-      consoleCollaboration: false,
-      mandatoryMfa: false,
-      hostedEmail: false,
-      samlApplicationsLimit: 3,
-    });
+  it.each([0, 1])('falls back to the fork no-license entitlements %i ms after grace ends', (offset) => {
+    expect(getEffectiveLicenseQuota(fullLicense, graceEndsAt + offset)).toEqual(
+      forkSelfHostedQuota
+    );
     expect(fullLicense.quota.bringYourUi).toBe(true);
   });
 
