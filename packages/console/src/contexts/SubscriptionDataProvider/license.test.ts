@@ -49,15 +49,19 @@ describe('buildSelfHostedSubscriptionQuota', () => {
     expect(buildSelfHostedSubscriptionQuota(getEffectiveLicenseQuota())).toStrictEqual({
       ...defaultSubscriptionQuota,
       samlApplicationsLimit: forkSelfHostedQuota.samlApplicationsLimit,
+      bringYourUiEnabled: forkSelfHostedQuota.bringYourUi,
+      idpInitiatedSsoEnabled: forkSelfHostedQuota.idpInitiatedSso,
     });
   });
 
-  it('carries the SAML cap over from the license and nothing else', () => {
+  it('carries the license-backed keys over from the license', () => {
     expect(
       buildSelfHostedSubscriptionQuota(getEffectiveLicenseQuota(license, Date.parse('2026-01-30')))
     ).toStrictEqual({
       ...defaultSubscriptionQuota,
       samlApplicationsLimit: null,
+      bringYourUiEnabled: license.quota.bringYourUi,
+      idpInitiatedSsoEnabled: license.quota.idpInitiatedSso,
     });
   });
 
@@ -69,6 +73,8 @@ describe('buildSelfHostedSubscriptionQuota', () => {
     ).toStrictEqual({
       ...defaultSubscriptionQuota,
       samlApplicationsLimit: forkSelfHostedQuota.samlApplicationsLimit,
+      bringYourUiEnabled: forkSelfHostedQuota.bringYourUi,
+      idpInitiatedSsoEnabled: forkSelfHostedQuota.idpInitiatedSso,
     });
   });
 });

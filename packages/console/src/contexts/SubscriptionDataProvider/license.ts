@@ -35,11 +35,13 @@ export const buildSelfHostedSubscription = (license?: License): Subscription => 
  *
  * A license grants a small, fixed set of self-hosted entitlements (`LicenseQuota`) rather than a
  * Cloud SKU quota, and the two vocabularies are disjoint apart from `samlApplicationsLimit`, which
- * keeps the same meaning on both sides. That one key is carried over so the SAML limit notices can
- * read it where Cloud does; every other key keeps its current default outside Cloud, and the
- * feature flags are read from the context's `licenseQuota` instead of being translated.
+ * keeps the same meaning on both sides. The keys carried over below are the ones Console reads
+ * directly without an `isCloud` guard, so leaving them at the Cloud defaults would hide features
+ * the deployment actually grants.
  */
 export const buildSelfHostedSubscriptionQuota = (quota: LicenseQuota): SubscriptionQuota => ({
   ...defaultSubscriptionQuota,
   samlApplicationsLimit: quota.samlApplicationsLimit,
+  bringYourUiEnabled: quota.bringYourUi,
+  idpInitiatedSsoEnabled: quota.idpInitiatedSso,
 });

@@ -2,6 +2,7 @@ import {
   TenantRole,
   Users,
   defaultTenantId,
+  forkSelfHostedQuota,
   getTenantOrganizationId,
   getTenantRole,
   type LicenseQuota,
@@ -30,12 +31,21 @@ export const assertNotCloud = () => {
 /**
  * Refuse a change the installed license does not grant. A license past its grace period grants
  * nothing, the same as in `SubscriptionLibrary.getSelfHostedSubscription`.
+ *
+ * Fork (zetxtech/logto): without a license the deployment gets `forkSelfHostedQuota`, matching the
+ * entitlements core reports everywhere else on this fork.
  */
-export const assertLicenseGrants = async (feature: keyof LicenseQuota) => {
+export const assertLicenseGrants = async (
+  feature: Exclude<keyof LicenseQuota, 'samlApplicationsLimit'>
+) => {
   const license = await LicenseReader.shared.read(await EnvSet.sharedPool);
+  const granted =
+    license && Date.parse(license.graceEndsAt) > Date.now()
+      ? license.quota
+      : forkSelfHostedQuota;
 
   assertThat(
-    license && Date.parse(license.graceEndsAt) > Date.now() && license.quota[feature],
+    granted[feature],
     new RequestError({ code: 'subscription.limit_exceeded', status: 403, data: { key: feature } })
   );
 };
