@@ -1,6 +1,7 @@
 import type { CreateApplication } from '@logto/schemas';
 import {
   ApplicationType,
+  CustomClientMetadataKey,
   accountCenterApplicationId,
   adminConsoleApplicationId,
   demoAppApplicationId,
@@ -18,6 +19,10 @@ import type Queries from '#src/tenants/Queries.js';
 
 import { appLevelAccessControlMetadataKey } from './application-access-control.js';
 import { shouldTreatAsCimdClient } from './cimd/index.js';
+import {
+  getDynamicClientOpScopes,
+  upsertDynamicClientApplication,
+} from './dynamic-registration.js';
 import { getConstantClientMetadata } from './utils.js';
 
 /**
@@ -176,7 +181,7 @@ export default function postgresAdapter(
     });
 
     return {
-      upsert: reject,
+      upsert: async (id, payload) => upsertDynamicClientApplication(envSet, queries, id, payload),
       find: async (id) => {
         if (id === demoAppApplicationId) {
           return buildDemoAppClientMetadata(envSet);
@@ -201,6 +206,18 @@ export default function postgresAdapter(
           findApplicationById(id),
           new errors.InvalidClient(`invalid client ${id}`)
         );
+
+        if (
+          application.customClientMetadata[CustomClientMetadataKey.DynamicClientRegistration] ===
+          true
+        ) {
+          /**
+           * Dynamically registered clients have no per-application consent configuration; the
+           * tenant-wide ceiling stands in for it, mirroring the CIMD client transform.
+           */
+          const clientScopes = await getDynamicClientOpScopes(queries.cimd);
+          return transpileClient(application, clientScopes);
+        }
 
         if (application.isThirdParty) {
           const clientScopes = await getThirdPartyClientScopes(applications, id);

@@ -7,6 +7,9 @@ import {
   type CimdConfig,
   cimdConfigGuard,
   defaultCimdConfig,
+  type DcrConfig,
+  dcrConfigGuard,
+  defaultDcrConfig,
   type IdTokenConfig,
   type LogtoConfig,
   type LogtoConfigKey,
@@ -281,6 +284,26 @@ export const createLogtoConfigQueries = (
         returning *
     `);
 
+  const getDcrConfig = async (): Promise<DcrConfig> => {
+    const { rows } = await getRowsByKeys([LogtoTenantConfigKey.Dcr]);
+
+    if (rows.length === 0) {
+      return defaultDcrConfig;
+    }
+
+    return dcrConfigGuard.parse(rows[0]?.value);
+  };
+
+  const upsertDcrConfig = async (value: DcrConfig) =>
+    pool.query(sql`
+      insert into ${table} (${fields.key}, ${fields.value})
+        values (${LogtoTenantConfigKey.Dcr}, ${sql.jsonb(value)})
+        on conflict (${fields.tenantId}, ${fields.key}) do update set ${fields.value} = ${sql.jsonb(
+          value
+        )}
+        returning *
+    `);
+
   // Internal, ops-only per-tenant override of the system message send-rate-limit policy. There is
   // intentionally no upsert counterpart: the key is set by direct DB write only (no API), so the
   // cache picks it up on its next expiry (or tenant restart).
@@ -316,6 +339,8 @@ export const createLogtoConfigQueries = (
     upsertIdTokenConfig,
     getCimdConfig,
     upsertCimdConfig,
+    getDcrConfig,
+    upsertDcrConfig,
     getMessageRateLimitOverride,
   };
 };

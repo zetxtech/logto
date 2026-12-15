@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 
-import type { CimdConfig, LogtoOidcConfigType } from '@logto/schemas';
+import type { CimdConfig, DcrConfig, LogtoOidcConfigType } from '@logto/schemas';
 import {
   LogtoOidcConfigKey,
   getCurrentOidcPrivateKey,
@@ -30,7 +30,8 @@ const getEcSigningAlg = (crv: string | undefined) => {
 const loadOidcValues = async (
   issuer: string,
   configs: LogtoOidcConfigType,
-  cimdConfig: CimdConfig
+  cimdConfig: CimdConfig,
+  dcrConfig: DcrConfig
 ) => {
   const cookieKeys = configs[LogtoOidcConfigKey.CookieKeys].map(({ value }) => value);
   const currentPrivateKey = crypto.createPrivateKey(
@@ -64,6 +65,7 @@ const loadOidcValues = async (
     localJWKSet,
     sessionTtl: session.ttl,
     cimdEnabled: cimdConfig.enabled,
+    dcrEnabled: dcrConfig.enabled,
     issuer,
   });
 };

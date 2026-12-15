@@ -6,6 +6,7 @@ import { type Provider, errors } from 'oidc-provider';
 import { type EnvSet } from '#src/env-set/index.js';
 import { shouldTreatAsCimdClient } from '#src/oidc/cimd/index.js';
 import { filterResourceScopesForTheCimdClient } from '#src/oidc/cimd/resource-scopes.js';
+import { resolveApplicationEnforcementClass } from '#src/oidc/dynamic-registration.js';
 import {
   filterResourceScopesForTheThirdPartyApplication,
   findResourceScopes,
@@ -265,7 +266,30 @@ export const filterAndParseMissingResourceScopes = async ({
             ];
           }
 
-          const isThirdPartyApp = await isThirdPartyApplication(queries, applicationId);
+          const enforcementClass = await resolveApplicationEnforcementClass(queries, applicationId);
+
+          if (enforcementClass === 'dynamic') {
+            /**
+             * Dynamically registered clients are unregistered third parties: same ceiling as
+             * the CIMD clients above, with no per-application consent configuration to consult.
+             */
+            const filteredScopes = await filterResourceScopesForTheCimdClient(
+              queries,
+              resourceIndicator,
+              scopes,
+              {
+                includeOrganizationResourceScopes: Boolean(organizationId),
+                includeResourceScopes: !organizationId,
+              }
+            );
+
+            return [
+              resourceIndicator,
+              missingScopes.filter((scope) => filteredScopes.some(({ name }) => name === scope)),
+            ];
+          }
+
+          const isThirdPartyApp = enforcementClass === 'third-party';
 
           // Filter the scopes for the third-party application.
           // Although the "missingResourceScopes" from the prompt details are already filtered,

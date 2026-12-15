@@ -47,9 +47,15 @@ export const applicationCreateGuard = Applications.createGuard
   .partial()
   .merge(Applications.createGuard.pick({ name: true, type: true }));
 
+/**
+ * PATCH guard for applications.
+ *
+ * @remarks `isThirdParty` stays patchable, unlike the stock guard which strips it: this
+ * deployment allows toggling the "require consent on every login" behavior of an application
+ * through the Application PATCH API.
+ */
 export const applicationPatchGuard = applicationCreateGuard.partial().omit({
   type: true,
-  isThirdParty: true,
 });
 
 const applicationAccessControlRuleLimit = 1000;

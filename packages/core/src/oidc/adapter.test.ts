@@ -1,4 +1,10 @@
-import { accountCenterApplicationId, demoAppApplicationId, type Application } from '@logto/schemas';
+import { UserScope } from '@logto/core-kit';
+import {
+  accountCenterApplicationId,
+  CustomClientMetadataKey,
+  demoAppApplicationId,
+  type Application,
+} from '@logto/schemas';
 import { createMockUtils } from '@logto/shared/esm';
 import snakecaseKeys from 'snakecase-keys';
 
@@ -61,7 +67,14 @@ describe('postgres Adapter', () => {
     const rejectError = new Error('Not implemented');
     const adapter = postgresAdapter(mockEnvSet, queries, 'Client');
 
-    await expect(adapter.upsert('client', {}, 0)).rejects.toMatchError(rejectError);
+    /**
+     * The client upsert is the dynamic registration write path; with the feature off for the
+     * tenant (`mockEnvSet` loads the default config) it must refuse before touching the database.
+     */
+    await expect(adapter.upsert('client', {}, 0)).rejects.toMatchObject({
+      message: 'invalid_client_metadata',
+      error_description: 'dynamic client registration is not enabled',
+    });
     await expect(adapter.findByUserCode('foo')).rejects.toMatchError(rejectError);
     await expect(adapter.findByUid('foo')).rejects.toMatchError(rejectError);
     await expect(adapter.consume('foo')).rejects.toMatchError(rejectError);
@@ -252,5 +265,50 @@ describe('client adapter `find` fallback contract', () => {
     const { findClient, errors } = await loadClientAdapter({ findApplicationById });
 
     await expect(findClient(registeredClientId)).rejects.toThrow(errors.InvalidClient);
+  });
+});
+
+describe('client adapter dynamic registration', () => {
+  it('serves a dynamically registered client with the tenant ceiling op scopes', async () => {
+    const findApplicationById = jest.fn(
+      async (): Promise<Application> => ({
+        ...mockApplication,
+        customClientMetadata: { [CustomClientMetadataKey.DynamicClientRegistration]: true },
+      })
+    );
+    const findUserScopes = jest.fn(
+      async (): Promise<UserScope[]> => [UserScope.Profile, UserScope.Email]
+    );
+
+    jest.resetModules();
+    mockEsm('#src/env-set/index.js', () => ({
+      EnvSet: {
+        values: { isSsrfProtectionEnabled: true, ssrfAllowedAddresses: [] },
+      },
+    }));
+
+    const { default: loadedAdapter } = await import('./adapter.js');
+
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- minimal env-set stub scoped to the fields the adapter reads
+    const envSet = { oidc: { cimdEnabled: false, dcrEnabled: true } } as EnvSet;
+    const adapter = loadedAdapter(
+      envSet,
+      new MockQueries({
+        applications: { findApplicationById },
+        cimd: {
+          userScopes: { insert: jest.fn(), findAll: findUserScopes, delete: jest.fn() },
+        },
+      }),
+      'Client'
+    );
+
+    const client = await adapter.find('foo');
+
+    expect(findApplicationById).toHaveBeenCalledWith('foo');
+    expect(findUserScopes).toHaveBeenCalledTimes(1);
+    expect(client).toMatchObject({
+      client_id: 'foo',
+      scope: 'openid offline_access profile email',
+    });
   });
 });

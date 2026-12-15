@@ -1,4 +1,9 @@
-import { LogtoOidcConfigKey, OidcSigningKeyStatus, defaultCimdConfig } from '@logto/schemas';
+import {
+  LogtoOidcConfigKey,
+  OidcSigningKeyStatus,
+  defaultCimdConfig,
+  defaultDcrConfig,
+} from '@logto/schemas';
 import { createMockUtils } from '@logto/shared/esm';
 
 const { jest } = import.meta;
@@ -30,6 +35,7 @@ const mockGetPrivateSigningKeys = jest.fn();
 const mockUpsertPrivateSigningKeys = jest.fn();
 const mockGetOidcConfigs = jest.fn();
 const mockGetCimdConfig = jest.fn(async () => defaultCimdConfig);
+const mockGetDcrConfig = jest.fn(async () => defaultDcrConfig);
 const mockPromoteScheduledSigningKeyRotation = jest.fn();
 const mockLoadOidcValues = jest.fn(async () => ({ issuer: 'https://tenant.example.com/oidc' }));
 
@@ -44,6 +50,7 @@ mockEsm('#src/queries/logto-config.js', () => ({
     getPrivateSigningKeys: mockGetPrivateSigningKeys,
     upsertPrivateSigningKeys: mockUpsertPrivateSigningKeys,
     getCimdConfig: mockGetCimdConfig,
+    getDcrConfig: mockGetDcrConfig,
   })),
 }));
 
@@ -100,7 +107,8 @@ describe('EnvSet.load()', () => {
     expect(mockLoadOidcValues).toHaveBeenCalledWith(
       expect.any(String),
       expect.anything(),
-      defaultCimdConfig
+      defaultCimdConfig,
+      defaultDcrConfig
     );
   });
 

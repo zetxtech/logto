@@ -311,7 +311,7 @@ describe('application route', () => {
     ).resolves.toHaveProperty('status', 400);
   });
 
-  it('PATCH /applications/:applicationId should not allow update application secret, isThirdParty and type', async () => {
+  it('PATCH /applications/:applicationId should not allow updating the application secret or type, but isThirdParty is patchable', async () => {
     const response = await applicationRequest.patch('/applications/foo').send({
       type: ApplicationType.Native,
       isThirdParty: true,
@@ -320,8 +320,8 @@ describe('application route', () => {
 
     expect(response.status).toEqual(200);
 
-    // Should not update the secret, isThirdParty and type
-    expect(response.body).toEqual(mockApplicationResponse);
+    // `type` and `secret` stay unpatchable; `isThirdParty` is patchable for this deployment.
+    expect(response.body).toEqual({ ...mockApplicationResponse, isThirdParty: true });
   });
 
   it('PATCH /applications/:applicationId should save the formatted URIs as per RFC', async () => {

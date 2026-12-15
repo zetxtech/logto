@@ -195,6 +195,19 @@ export type CimdConfig = z.infer<typeof cimdConfigGuard>;
 /** Applied when the `cimd` row is absent: the feature is opt-in per tenant. */
 export const defaultCimdConfig = Object.freeze({ enabled: false } satisfies CimdConfig);
 
+/* --- DCR Config --- */
+/**
+ * Config for the OAuth 2.0 Dynamic Client Registration (RFC 7591) feature. The row is only written
+ * once the feature is toggled, so readers must fall back to {@link defaultDcrConfig}.
+ */
+export const dcrConfigGuard = z.object({
+  enabled: z.boolean(),
+});
+export type DcrConfig = z.infer<typeof dcrConfigGuard>;
+
+/** Applied when the `dcr` row is absent: the feature is opt-in per tenant. */
+export const defaultDcrConfig = Object.freeze({ enabled: false } satisfies DcrConfig);
+
 export enum LogtoTenantConfigKey {
   AdminConsole = 'adminConsole',
   CloudConnection = 'cloudConnection',
@@ -208,6 +221,8 @@ export enum LogtoTenantConfigKey {
   MessageRateLimitOverride = 'messageRateLimitOverride',
   /** Tenant-level switch for the OAuth Client ID Metadata Document feature. */
   Cimd = 'cimd',
+  /** Tenant-level switch for the OAuth 2.0 Dynamic Client Registration feature. */
+  Dcr = 'dcr',
 }
 export type LogtoTenantConfigType = {
   [LogtoTenantConfigKey.AdminConsole]: AdminConsoleData;
@@ -217,6 +232,7 @@ export type LogtoTenantConfigType = {
   [LogtoTenantConfigKey.SigningKeyRotationState]: SigningKeyRotationState;
   [LogtoTenantConfigKey.MessageRateLimitOverride]: MessageRateLimitOverride;
   [LogtoTenantConfigKey.Cimd]: CimdConfig;
+  [LogtoTenantConfigKey.Dcr]: DcrConfig;
 };
 
 export const logtoTenantConfigGuard: Readonly<{
@@ -229,6 +245,7 @@ export const logtoTenantConfigGuard: Readonly<{
   [LogtoTenantConfigKey.SigningKeyRotationState]: signingKeyRotationStateGuard,
   [LogtoTenantConfigKey.MessageRateLimitOverride]: messageRateLimitOverrideGuard,
   [LogtoTenantConfigKey.Cimd]: cimdConfigGuard,
+  [LogtoTenantConfigKey.Dcr]: dcrConfigGuard,
 });
 
 /* --- Summary --- */

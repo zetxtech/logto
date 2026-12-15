@@ -1,0 +1,13 @@
+diff --git a/lib/helpers/fetch_request.js b/lib/helpers/fetch_request.js
+index 58785ae7db5c8146f807a1626fd5330ee0f73a2b..0a6ef2b57faffcf4339606e684b2d7b1fc1232ea 100644
+--- a/lib/helpers/fetch_request.js
++++ b/lib/helpers/fetch_request.js
+@@ -222,7 +222,7 @@ function createSSRFProtectedDispatcher() {
+ let dispatcher;
+ 
+ export default async function fetchRequest(provider, url, options) {
+-  options.signal = AbortSignal.timeout(2500);
++  options.signal = AbortSignal.timeout(10000);
+   options.headers = new Headers(options.headers);
+   options.headers.set('user-agent', ''); // removes the default user-agent header
+ 

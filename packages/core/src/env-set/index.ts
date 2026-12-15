@@ -102,9 +102,10 @@ export class EnvSet {
 
     await promoteScheduledSigningKeyRotation();
 
-    const [oidcConfigs, cimdConfig] = await Promise.all([
+    const [oidcConfigs, cimdConfig, dcrConfig] = await Promise.all([
       getOidcConfigs(consoleLog),
       logtoConfigQueries.getCimdConfig(),
+      logtoConfigQueries.getDcrConfig(),
     ]);
     this.#endpoint = customDomain
       ? new URL(customDomain)
@@ -112,7 +113,8 @@ export class EnvSet {
     this.#oidc = await loadOidcValues(
       appendPath(this.#endpoint, '/oidc').href,
       oidcConfigs,
-      cimdConfig
+      cimdConfig,
+      dcrConfig
     );
   }
 

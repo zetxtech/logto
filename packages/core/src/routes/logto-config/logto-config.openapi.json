@@ -614,6 +614,61 @@
           }
         }
       }
+    },
+    "/api/configs/dcr": {
+      "get": {
+        "summary": "Get DCR config",
+        "description": "Get the tenant-level OAuth 2.0 Dynamic Client Registration (RFC 7591) configuration. A missing configuration resolves to the disabled state.",
+        "responses": {
+          "200": {
+            "description": "The DCR configuration.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "enabled": {
+                      "description": "Whether dynamic client registration is enabled for the tenant."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Update DCR config",
+        "description": "Update the tenant-level OAuth 2.0 Dynamic Client Registration (RFC 7591) configuration. When enabled, the OIDC provider publishes a `registration_endpoint` and accepts public client registrations.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "enabled": {
+                    "description": "Whether dynamic client registration is enabled for the tenant."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated DCR configuration.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "enabled": {
+                      "description": "Whether dynamic client registration is enabled for the tenant."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

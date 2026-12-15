@@ -102,6 +102,14 @@ export enum CustomClientMetadataKey {
    * When exceeded, old sessions should be revoked according to server policy.
    */
   MaxAllowedGrants = 'maxAllowedGrants',
+  /**
+   * Marks an application created through OAuth 2.0 Dynamic Client Registration (RFC 7591).
+   *
+   * Dynamically registered clients are unregistered third parties: they have no per-application
+   * consent configuration, so their scopes are governed by the tenant-wide ceiling instead
+   * (mirroring the CIMD clients).
+   */
+  DynamicClientRegistration = 'dynamicClientRegistration',
 }
 
 export const customClientMetadataGuard = z.object({
@@ -115,6 +123,7 @@ export const customClientMetadataGuard = z.object({
   [CustomClientMetadataKey.AllowTokenExchange]: z.boolean().optional(),
   [CustomClientMetadataKey.IsDeviceFlow]: z.boolean().optional(),
   [CustomClientMetadataKey.MaxAllowedGrants]: z.number().int().positive().optional(),
+  [CustomClientMetadataKey.DynamicClientRegistration]: z.boolean().optional(),
 } satisfies Record<CustomClientMetadataKey, z.ZodType>);
 
 /**

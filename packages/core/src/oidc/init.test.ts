@@ -82,6 +82,18 @@ class MockCimdEnvSet extends EnvSet {
 
 const cimdEnvSet = new MockCimdEnvSet(defaultTenantId, EnvSet.values.dbUrl);
 
+/**
+ * Flipping the tenant-level `dcrEnabled` flag is enough to exercise the dynamic client
+ * registration paths.
+ */
+class MockDcrEnvSet extends EnvSet {
+  override get oidc(): EnvSet['oidc'] {
+    return { ...mockEnvSet.oidc, dcrEnabled: true };
+  }
+}
+
+const dcrEnvSet = new MockDcrEnvSet(defaultTenantId, EnvSet.values.dbUrl);
+
 const createTestClient = (scope?: string): KoaContextWithOIDC['oidc']['client'] => {
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- minimal client stub for OIDC context testing
   return {
@@ -167,6 +179,25 @@ describe('oidc provider init', () => {
     expect(clientDefaults.id_token_signed_response_alg).toBe('RS256');
   });
 
+  it('should wire dynamic client registration only when the tenant enables it', () => {
+    const disabledProvider = createProvider(new MockTenant());
+    expect(getProviderConfiguration(disabledProvider).features.registration.enabled).toBe(false);
+
+    const tenant = new MockTenant();
+    const provider = initOidc(
+      tenant.id,
+      dcrEnvSet,
+      tenant.queries,
+      tenant.libraries,
+      tenant.logtoConfigs,
+      tenant.subscription
+    );
+    const { features } = getProviderConfiguration(provider);
+
+    expect(features.registration.enabled).toBe(true);
+    expect((features.registration.idFactory as () => string)()).toMatch(/^[\da-z]{21}$/);
+  });
+
   it('should allow missing application access control client metadata', async () => {
     const tenant = new MockTenant();
     const provider = createProvider(tenant);
@@ -209,7 +240,10 @@ describe('oidc provider init', () => {
         indicator,
         accessTokenTtl: 7200,
       });
-    const findApplicationById = jest.fn().mockResolvedValue({ isThirdParty: false });
+    const findApplicationById = jest.fn().mockResolvedValue({
+      isThirdParty: false,
+      customClientMetadata: {},
+    });
     const findUserScopesForResourceIndicator = jest
       .fn()
       .mockResolvedValue([buildScope('scope_1', 'read:api')]);
@@ -259,7 +293,12 @@ describe('oidc provider init', () => {
       resources: {
         findResourceByIndicator,
       },
-      applications: { findApplicationById: jest.fn().mockResolvedValue({ isThirdParty: false }) },
+      applications: {
+        findApplicationById: jest.fn().mockResolvedValue({
+          isThirdParty: false,
+          customClientMetadata: {},
+        }),
+      },
     });
 
     tenant.setPartial('libraries', {
@@ -281,6 +320,87 @@ describe('oidc provider init', () => {
     expect(result2.scope).toBe('write:api');
     expect(findResourceByIndicator).toHaveBeenCalledTimes(2);
     expect(findUserScopesForResourceIndicator).toHaveBeenCalledTimes(2);
+  });
+
+  it('should serve a dynamically registered client resource scopes from the tenant ceiling', async () => {
+    const ceilingScope = buildScope('scope_1', 'read:api');
+    const findApplicationById = jest.fn().mockResolvedValue({
+      isThirdParty: true,
+      customClientMetadata: { dynamicClientRegistration: true },
+    });
+    const tenant = new MockTenant(undefined, {
+      resources: {
+        findResourceByIndicator: jest.fn().mockResolvedValue({
+          ...mockResource,
+          indicator,
+          accessTokenTtl: 3600,
+        }),
+      },
+      applications: { findApplicationById },
+      cimd: {
+        resourceScopes: {
+          insert: jest.fn(),
+          findAll: jest.fn().mockResolvedValue([ceilingScope]),
+          delete: jest.fn(),
+        },
+      },
+    });
+
+    tenant.setPartial('libraries', {
+      users: {
+        findUserScopesForResourceIndicator: jest.fn().mockResolvedValue([ceilingScope]),
+      },
+    });
+
+    const provider = createProvider(tenant);
+    const result = await getResourceServerInfo(
+      createContext(provider, { grantType: GrantType.TokenExchange, organizationId: 'org_1' }),
+      indicator
+    );
+
+    /** The tenant ceiling carries the scope; the (empty) per-application consent tables do not. */
+    expect(result.scope).toBe('read:api');
+  });
+
+  it('should keep reading the per-application consent configuration for a registered third-party client', async () => {
+    const userScope = buildScope('scope_1', 'read:api');
+    const findApplicationById = jest.fn().mockResolvedValue({ isThirdParty: true });
+    const tenant = new MockTenant(undefined, {
+      resources: {
+        findResourceByIndicator: jest.fn().mockResolvedValue({
+          ...mockResource,
+          indicator,
+          accessTokenTtl: 3600,
+        }),
+      },
+      applications: { findApplicationById },
+      cimd: {
+        resourceScopes: {
+          insert: jest.fn(),
+          findAll: jest.fn().mockResolvedValue([userScope]),
+          delete: jest.fn(),
+        },
+      },
+    });
+
+    tenant.setPartial('libraries', {
+      applications: {
+        getApplicationUserConsentResourceScopes: jest.fn().mockResolvedValue([]),
+        getApplicationUserConsentOrganizationResourceScopes: jest.fn().mockResolvedValue([]),
+      },
+      users: {
+        findUserScopesForResourceIndicator: jest.fn().mockResolvedValue([userScope]),
+      },
+    });
+
+    const provider = createProvider(tenant);
+    const result = await getResourceServerInfo(
+      createContext(provider, { grantType: GrantType.TokenExchange, organizationId: 'org_1' }),
+      indicator
+    );
+
+    /** The tenant ceiling is not consulted: the application's own (empty) consent rules govern. */
+    expect(result.scope).toBe('');
   });
 
   it('should translate application access denial to an OIDC access denied error when loading existing grant', async () => {
@@ -505,7 +625,10 @@ describe('oidc provider init', () => {
         indicator,
         accessTokenTtl: 7200,
       });
-    const findApplicationById = jest.fn().mockResolvedValue({ isThirdParty: false });
+    const findApplicationById = jest.fn().mockResolvedValue({
+      isThirdParty: false,
+      customClientMetadata: {},
+    });
     const findUserScopesForResourceIndicator = jest
       .fn()
       .mockResolvedValue([buildScope('scope_1', 'read:api')]);

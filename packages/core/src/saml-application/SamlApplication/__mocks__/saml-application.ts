@@ -38,6 +38,7 @@ export const createMockSamlEnvSet = (oidc: Partial<EnvSet['oidc']> = {}) => {
     jwkSigningAlg: 'ES256',
     sessionTtl: 3600,
     cimdEnabled: false,
+    dcrEnabled: false,
     ...oidc,
   });
   return envSet;

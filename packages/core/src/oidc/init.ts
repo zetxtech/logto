@@ -29,6 +29,7 @@ import koaAppSecretTranspilation from '#src/middleware/koa-app-secret-transpilat
 import koaAuditLog, { type WithLogContext } from '#src/middleware/koa-audit-log.js';
 import koaBodyEtag from '#src/middleware/koa-body-etag.js';
 import koaCimdOfflineAccessConsentPrompt from '#src/middleware/koa-cimd-offline-access-consent-prompt.js';
+import koaDynamicRegistrationScopeStrip from '#src/middleware/koa-dynamic-registration-scope.js';
 import koaJwksCacheControl from '#src/middleware/koa-jwks-cache-control.js';
 import koaOidcCookies from '#src/middleware/koa-oidc-cookies.js';
 import koaOidcPostToGet from '#src/middleware/koa-oidc-post-to-get.js';
@@ -66,6 +67,10 @@ import { getOidcScopesNoLongerAllowed } from './client-scope.js';
 import defaults from './defaults.js';
 import { deviceFlowConfig, defaultDeviceCodeTtl } from './device-flow.js';
 import {
+  buildDynamicRegistrationFeature,
+  resolveApplicationEnforcementClass,
+} from './dynamic-registration.js';
+import {
   getExtraTokenClaimsForJwtCustomization,
   getExtraTokenClaimsForOrganizationApiResource,
   getExtraTokenClaimsForTokenExchange,
@@ -77,7 +82,6 @@ import {
   findResource,
   findResourceScopes,
   getSharedResourceServerData,
-  isThirdPartyApplication,
   filterResourceScopesForTheThirdPartyApplication,
 } from './resource.js';
 import { getAcceptedUserClaims, getUserClaimsData } from './scope.js';
@@ -146,19 +150,42 @@ export default function initOidc(
       };
     }
 
-    if (clientId && (await isThirdPartyApplication(queries, clientId))) {
-      const filteredScopes = await filterResourceScopesForTheThirdPartyApplication(
-        libraries,
-        clientId,
-        indicator,
-        scopes
-      );
+    if (clientId) {
+      const enforcementClass = await resolveApplicationEnforcementClass(queries, clientId);
 
-      return {
-        ...getSharedResourceServerData(envSet),
-        accessTokenTTL,
-        scope: filteredScopes.map(({ name }) => name).join(' '),
-      };
+      if (enforcementClass === 'dynamic') {
+        /**
+         * Dynamically registered clients are unregistered third parties: the tenant-wide
+         * ceiling replaces the per-application consent configuration the third-party filter
+         * below reads — the same path as the CIMD clients.
+         */
+        const filteredScopes = await filterResourceScopesForTheCimdClient(
+          queries,
+          indicator,
+          scopes
+        );
+
+        return {
+          ...getSharedResourceServerData(envSet),
+          accessTokenTTL,
+          scope: filteredScopes.map(({ name }) => name).join(' '),
+        };
+      }
+
+      if (enforcementClass === 'third-party') {
+        const filteredScopes = await filterResourceScopesForTheThirdPartyApplication(
+          libraries,
+          clientId,
+          indicator,
+          scopes
+        );
+
+        return {
+          ...getSharedResourceServerData(envSet),
+          accessTokenTTL,
+          scope: filteredScopes.map(({ name }) => name).join(' '),
+        };
+      }
     }
 
     return {
@@ -224,6 +251,7 @@ export default function initOidc(
       backchannelLogout: { enabled: true },
       deviceFlow: deviceFlowConfig,
       ...buildClientIdMetadataDocumentFeature(envSet, queries.cimd),
+      ...buildDynamicRegistrationFeature(envSet),
       rpInitiatedLogout: {
         logoutSource: (ctx, form) => {
           // eslint-disable-next-line no-template-curly-in-string
@@ -623,10 +651,16 @@ export default function initOidc(
         throw new errors.InvalidRequest('null bytes are not allowed in the request body');
       }
 
-      // WARNING: [Registration actions](https://github.com/panva/node-oidc-provider/blob/6a0bcbcd35ed3e6179e81f0ab97a45f5e4e58f48/lib/actions/registration.js#L4) are using
-      // 'application/json' for body parsing. Update relatively when we enable that feature.
+      // [Registration actions](https://github.com/panva/node-oidc-provider/blob/6a0bcbcd35ed3e6179e81f0ab97a45f5e4e58f48/lib/actions/registration.js#L4)
+      // parse `application/json` bodies themselves, so the compatibility rewrite below must skip
+      // them — the rewritten header would make the provider's `json` parser reject the request.
+      // The provider then picks up the `ctx.request.body` already parsed here.
+      const isDynamicRegistrationRoute = ctx.path === '/reg' || ctx.path.startsWith('/reg/');
+
       if (ctx.is(jsonContentType)) {
-        ctx.headers['content-type'] = formUrlEncodedContentType;
+        if (!isDynamicRegistrationRoute) {
+          ctx.headers['content-type'] = formUrlEncodedContentType;
+        }
         // eslint-disable-next-line no-restricted-syntax
         ctx.request.body = trySafe(() => JSON.parse(body) as Json);
       } else if (ctx.is(formUrlEncodedContentType)) {
@@ -652,6 +686,7 @@ export default function initOidc(
   oidc.use(koaOidcPostToGet());
   // Register after `koaOidcPostToGet()` so form POST authorization requests are covered too.
   oidc.use(koaCimdOfflineAccessConsentPrompt(envSet, queries));
+  oidc.use(koaDynamicRegistrationScopeStrip(envSet));
   /**
    * Check if the request URL contains comma separated `resource` query parameter. If yes, split the values and
    * reconstruct the URL with multiple `resource` query parameters.

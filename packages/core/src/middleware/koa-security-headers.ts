@@ -158,6 +158,16 @@ const createSecurityHeaderSettings = (tenantId: string): SecurityHeaderSettings 
     // Google Recaptcha static resources
     'https://www.gstatic.com/recaptcha/',
     'https://www.gstatic.cn/recaptcha/',
+    // Tencent Captcha (slider) runtime used by the experience page: the SDK script, its static
+    // resources, the `blob:` Web Worker it spawns, and its fraud-reporting endpoint. The
+    // verification API origin is allowlisted per deployment through `CONNECT_SRC`.
+    'https://ca.turing.captcha.qcloud.com',
+    'https://global.turing.captcha.gtimg.com',
+    'https://turing.captcha.gtimg.com',
+    'https://www.tycaptcha.com',
+    'https://cloudcache.tencentcs.com/',
+    'blob:',
+    'https://www.turingfraud.net/',
     // Allow "unsafe-eval" for debugging purpose in non-production environment
     ...conditionalArray(!isProduction && "'unsafe-eval'"),
   ];
@@ -212,7 +222,10 @@ const createSecurityHeaderSettings = (tenantId: string): SecurityHeaderSettings 
           scriptSrcAttr: ["'unsafe-inline'"],
           connectSrc: appendCustomSources(
             [...experienceConnectSource, ...conditionalArray(capOrigin)],
-            [...(customUiCsp.connectSrc ?? []), ...parseConnectSourceOrigins(process.env.CONNECT_SRC)]
+            [
+              ...(customUiCsp.connectSrc ?? []),
+              ...parseConnectSourceOrigins(process.env.CONNECT_SRC),
+            ]
           ),
           ...(capOrigin && { workerSrc: ["'self'", 'blob:'] }),
           // WARNING (high risk): Need to allow self-hosted terms of use page loaded in an iframe

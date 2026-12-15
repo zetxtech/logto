@@ -5,6 +5,7 @@ import {
   LogtoOidcConfigKey,
   OidcSigningKeyStatus,
   defaultCimdConfig,
+  defaultDcrConfig,
   type LogtoOidcConfigType,
 } from '@logto/schemas';
 import { SignJWT, importJWK, jwtVerify } from 'jose';
@@ -43,7 +44,8 @@ describe('loadOidcValues', () => {
     const { jwkSigningAlg, privateJwks, localJWKSet } = await loadOidcValues(
       issuer,
       buildConfigs([generateEcPrivateKeyPem(namedCurve)]),
-      defaultCimdConfig
+      defaultCimdConfig,
+      defaultDcrConfig
     );
 
     expect(jwkSigningAlg).toBe(expected);
@@ -68,7 +70,8 @@ describe('loadOidcValues', () => {
     const { jwkSigningAlg } = await loadOidcValues(
       issuer,
       buildConfigs([generateRsaPrivateKeyPem()]),
-      defaultCimdConfig
+      defaultCimdConfig,
+      defaultDcrConfig
     );
 
     expect(jwkSigningAlg).toBeUndefined();
@@ -78,7 +81,8 @@ describe('loadOidcValues', () => {
     const { jwkSigningAlg, privateJwks, publicJwks } = await loadOidcValues(
       issuer,
       buildConfigs([generateEcPrivateKeyPem('prime256v1'), generateRsaPrivateKeyPem()]),
-      defaultCimdConfig
+      defaultCimdConfig,
+      defaultDcrConfig
     );
 
     expect(jwkSigningAlg).toBe('ES256');
